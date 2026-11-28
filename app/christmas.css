@@ -163,6 +163,18 @@ body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .seg b
   background: #FFE699;
   color: #13231E;
 }
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .section-head h2 {
+  color: #FFFBF4;
+}
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .section-head p,
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .empty {
+  color: rgba(255, 251, 244, .78);
+}
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .top .pill:not(.soft),
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .controls .pill:not(.soft) {
+  background: linear-gradient(90deg, #F8DC98 0%, #E5B55C 100%);
+  color: #4A121B;
+}
 
 /* ---------- Cards, Header & Mascot ---------- */
 body[data-theme="xmas"] .card {
@@ -237,8 +249,8 @@ body[data-theme="xmas"] .hero > :not(.xmas-snowcap):not(.xmas-bauble):not(.xmas-
   position: relative;
   z-index: 1;
 }
-body[data-theme="xmas"] .hero .chip {
-  background: rgba(255, 247, 230, .18);
+body[data-theme="xmas"] .hero .chip.glass {
+  background: rgba(255, 247, 230, .18) !important;
   border: 1px solid rgba(242, 201, 125, .45);
   color: #FFE699;
   max-width: 64%;
@@ -412,6 +424,14 @@ body[data-theme="xmas"] .xmas-rail .rdot.on {
 body[data-theme="xmas"] .xmas-rail .cat {
   border-color: #FFE699;
 }
+body[data-theme="xmas"] .xmas-rail .xmas-rail-cat {
+  border: none;
+  background: transparent;
+}
+body[data-theme="xmas"] .sw-edit,
+body[data-theme="xmas"] .sw-swap {
+  color: var(--cream) !important;
+}
 body[data-theme="xmas"] .trail.xmas-trail .tnode.end {
   background: #FFE699;
   box-shadow: 0 0 0 2.5px rgba(255, 251, 244, .9);
@@ -543,6 +563,9 @@ body[data-theme="xmas"] .tab[aria-current="page"] {
 body[data-theme="xmas"] .pc {
   border: 1px solid rgba(229, 181, 92, .35);
 }
+body[data-theme="xmas"] .add-tile .add-ic {
+  color: #FFFBF4;
+}
 body[data-theme="xmas"] .sheet {
   border-top: 2px solid rgba(229, 181, 92, .5);
 }
@@ -583,6 +606,7 @@ body[data-theme="xmas"] .cal .d.sel {
 /* ---------- Reduced Motion Safety ---------- */
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none !important; }
+  .boop-sparks { display: none !important; }
   .xmas-bulb .xmas-halo,
   .xmas-bauble,
   .xmas-twinkle,

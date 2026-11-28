@@ -10,7 +10,7 @@ import { G, ProductArt, productLook } from "./art";
 import { Sheet, api } from "./ui";
 import { SkinCheck } from "./Skin";
 import { ClashNotes } from "./Smart";
-import { ChristmasVillageArt, GiftFinishIcon } from "./Christmas";
+import { ChristmasVillageArt, GiftFinishIcon, HolidayCatAvatar } from "./Christmas";
 import { haptic } from "@/lib/haptics";
 import { clashWith, ingName } from "@/lib/ingredients";
 import type { RoutineTarget } from "./NiksApp";
@@ -266,7 +266,11 @@ function Journey({ tone, title, steps, byId, isDone, setDone, onOpen }: {
               {steps.map((s, i) => (
                 <b key={i} className={`rdot ${isDone(s.p) ? "on" : ""}`} style={{ left: `${((i + 1) / steps.length) * 100}%` }} />
               ))}
-              <img className="cat" src="/icons/cat-avatar.png" alt="" style={{ left: `${pct * 100}%` }} />
+              {xmas ? (
+                <HolidayCatAvatar size={38} className="cat xmas-rail-cat" style={{ left: `${pct * 100}%` }} />
+              ) : (
+                <img className="cat" src="/icons/cat-avatar.png" alt="" style={{ left: `${pct * 100}%` }} />
+              )}
             </div>
             <span className={`tnode end ${left === 0 ? "on" : ""} ${xmas && left === 1 ? "wiggle" : ""}`} aria-hidden="true">
               {xmas ? <GiftFinishIcon open={left === 0} /> : "✓"}

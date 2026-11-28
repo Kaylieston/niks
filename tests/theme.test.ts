@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   isChristmasSeason,
   parseThemePref,
@@ -74,4 +76,40 @@ test("mascotSays returns seasonal VI/EN holiday lines when festive is true while
 
   const stockDefault = mascotSays({ hour: 9, streak: 0, todayRatio: 0, sectionDone: false, yesterdayMissed: false });
   assert.equal(stockDefault.vi, "Chào buổi sáng! Bắt đầu routine cùng Niks nhé.");
+});
+
+const xmasCss = () => fs.readFileSync(path.join(process.cwd(), "app/christmas.css"), "utf8");
+
+test("christmas.css overrides .glass !important on Hero cycle chip for readable contrast", () => {
+  const css = xmasCss();
+  assert.match(css, /body\[data-theme="xmas"\]\s+\.hero\s+\.chip\.glass\s*\{[^}]*background:[^;]*!important/);
+});
+
+test("christmas.css ensures readable light text on Schedule Editor .sw-edit and .sw-swap buttons", () => {
+  const css = xmasCss();
+  assert.match(css, /body\[data-theme="xmas"\]\s+\.sw-edit[\s\S]*?\.sw-swap\s*\{[^}]*color:\s*(var\(--cream\)|#FFFBF4)\s*!important/);
+});
+
+test("christmas.css ensures readable light icon on Shelf .add-tile .add-ic crimson tile", () => {
+  const css = xmasCss();
+  assert.match(css, /body\[data-theme="xmas"\]\s+\.add-tile\s+\.add-ic\s*\{[^}]*color:\s*(#FFFBF4|var\(--cream\))/);
+});
+
+test("christmas.css lightens Mood .section-head, Shelf .empty, and primary pills in Evening Twilight pm mode", () => {
+  const css = xmasCss();
+  assert.match(css, /body\[data-theme="xmas"\]\[data-sky="pm"\]:not\(\[data-tab="progress"\]\)\s+\.view\s*>\s*\.section-head/);
+  assert.match(css, /body\[data-theme="xmas"\]\[data-sky="pm"\]:not\(\[data-tab="progress"\]\)\s+\.view\s*>\s*\.empty/);
+  assert.match(css, /body\[data-theme="xmas"\]\[data-sky="pm"\]:not\(\[data-tab="progress"\]\)\s+\.view\s*>\s*\.top\s+\.pill/);
+});
+
+test("christmas.css hides .boop-sparks completely under prefers-reduced-motion", () => {
+  const css = xmasCss();
+  const rm = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(rm, /\.boop-sparks\s*\{[^}]*display:\s*none\s*!important/);
+});
+
+test("RoutineView renders HolidayCatAvatar marker on the candy-cane trail in Christmas mode", () => {
+  const src = fs.readFileSync(path.join(process.cwd(), "components/RoutineView.tsx"), "utf8");
+  assert.match(src, /HolidayCatAvatar/);
+  assert.match(src, /xmas\s*\?\s*\(?\s*<HolidayCatAvatar/);
 });

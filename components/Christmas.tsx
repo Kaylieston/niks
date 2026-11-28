@@ -316,10 +316,18 @@ export function ChaletBackdrop() {
   );
 }
 
-/** Avatar mèo đội nón Noel căn giữa chuẩn trong khung tròn vàng cho thẻ Điểm thói quen */
-export function HolidayCatAvatar({ size = 84 }: { size?: number }) {
+/** Avatar mèo đội nón Noel căn giữa chuẩn trong khung tròn vàng cho thẻ Điểm thói quen & đường hành trình */
+export function HolidayCatAvatar({
+  size = 84,
+  className = "score-cat xmas-score-cat",
+  style,
+}: {
+  size?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <svg className="score-cat xmas-score-cat" width={size} height={size} viewBox="0 0 80 80" aria-hidden="true">
+    <svg className={className} style={style} width={size} height={size} viewBox="0 0 80 80" aria-hidden="true">
       <circle cx="40" cy="40" r="37" fill="#FCE6EA" stroke="#E5B55C" strokeWidth="2.8" />
       <ellipse cx="40" cy="51" rx="18" ry="15" fill="#1F1B1D" />
       <path d="M26 42l3-13 9 8M54 42l-3-13-9 8" fill="#1F1B1D" />
