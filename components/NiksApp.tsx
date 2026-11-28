@@ -5,6 +5,8 @@ import type { Scope } from "@/lib/defaults";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
 import { streak as calcStreak } from "@/lib/habits";
 import { LangProvider, useI18n } from "@/lib/i18n";
+import { ThemeProvider, useTheme } from "@/lib/theme";
+import { statusBarColor, type ThemePref } from "@/lib/theme-logic";
 import { QUICK_MOODS, moodName } from "@/lib/moods";
 import type { Mutate, State } from "@/lib/types";
 import { G, MoodBlob } from "./art";
@@ -26,11 +28,12 @@ const TABS: Tab[] = ["today", "routine", "progress", "shelf", "mood"];
 export type RoutineTarget = { scope: Scope; section: string; nonce: number };
 
 export default function NiksApp() {
-  return <LangProvider><App /></LangProvider>;
+  return <LangProvider><ThemeProvider><App /></ThemeProvider></LangProvider>;
 }
 
 function App() {
   const { tr } = useI18n();
+  const { xmas } = useTheme();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>("today");
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,7 +44,7 @@ function App() {
   const [moodPick, setMoodPick] = useState<string | null>(null);
   const [quiz, setQuiz] = useState(false);
   const [party, setParty] = useState(0);
-  const sky = useSky();
+  const sky = useSky(xmas);
 
   /** Xong một routine: mèo nhảy cổ vũ + rung */
   const celebrate = useCallback(() => {
@@ -269,8 +272,20 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
 /* ================= CÀI ĐẶT ================= */
 function SettingsPanel({ state, mutate, sky, openQuiz }: { state: State; mutate: Mutate; sky: ReturnType<typeof useSky>; openQuiz: () => void }) {
   const { tr, lang, setLang, L } = useI18n();
+  const theme = useTheme();
   return (
     <div className="settings">
+      <div className="card">
+        <div className="h3">{tr("Giao diện lễ hội", "Holiday theme")}</div>
+        <div className="seg" role="group" aria-label={tr("Giao diện lễ hội", "Holiday theme")}>
+          {(["auto", "xmas", "off"] as ThemePref[]).map((k) => (
+            <button key={k} aria-pressed={theme.pref === k} onClick={() => { haptic(); theme.setPref(k); }}>
+              {k === "auto" ? tr("Tự động", "Auto") : k === "xmas" ? tr("Giáng sinh", "Christmas") : tr("Tắt", "Off")}
+            </button>
+          ))}
+        </div>
+        <p className="small">{tr("Tự động bật từ 25/11 đến 5/1.", "Turns on automatically from Nov 25 to Jan 5.")}</p>
+      </div>
       <div className="card">
         <div className="h3">{tr("Hồ sơ da", "Skin profile")}</div>
         <p className="small">{state.settings.skinProfile ? tr("Cập nhật khi da bạn thay đổi theo mùa.", "Update it when your skin changes with the seasons.") : tr("Trả lời 3 câu để nhận gợi ý riêng.", "Answer 3 questions for tailored suggestions.")}</p>
@@ -314,9 +329,8 @@ export type SkyPhase = "am" | "day" | "pm";
 type SkyPref = SkyPhase | "auto";
 const SKY_KEY = "niks-sky";
 const phaseAt = (h: number): SkyPhase => (h >= 5 && h < 11 ? "am" : h >= 11 && h < 17 ? "day" : "pm");
-const SKY_TOP: Record<SkyPhase, string> = { am: "#FCE1D4", day: "#FFF7E6", pm: "#1E2A3A" };
 
-function useSky() {
+function useSky(xmas: boolean) {
   const [pref, setPrefState] = useState<SkyPref>("auto");
   const [hour, setHour] = useState(() => new Date().getHours());
   useEffect(() => {
@@ -330,8 +344,8 @@ function useSky() {
   const phase = pref === "auto" ? phaseAt(hour) : pref;
   useEffect(() => {
     document.body.dataset.sky = phase;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKY_TOP[phase]);
-  }, [phase]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", statusBarColor(phase, xmas));
+  }, [phase, xmas]);
   const setPref = (p: SkyPref) => { setPrefState(p); try { localStorage.setItem(SKY_KEY, p); } catch {} };
   return { pref, setPref, phase };
 }
