@@ -25,7 +25,7 @@ export const SILENT_NIGHT_HZ: readonly number[] = [
 
 let sharedCtx: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
+export function getSharedAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const Ctor = (window as any).AudioContext || (window as any).webkitAudioContext;
   if (!Ctor) return null;
@@ -40,6 +40,10 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
+function getAudioContext(): AudioContext | null {
+  return getSharedAudioContext();
+}
+
 /** Mặc định bật chuông (chỉ kêu khi người dùng chạm); có thể tắt trong bảng Mùa Vọng */
 export function getSoundEnabled(): boolean {
   if (typeof window === "undefined") return true;
@@ -50,11 +54,21 @@ export function getSoundEnabled(): boolean {
   }
 }
 
+const muteListeners = new Set<() => void>();
+
+/** Đăng ký lắng nghe khi người dùng tắt âm toàn cục (ví dụ từ RitualMode hoặc AdventModal) */
+export function onSoundMute(fn: () => void): () => void {
+  muteListeners.add(fn);
+  return () => { muteListeners.delete(fn); };
+}
+
 export function setSoundEnabled(on: boolean): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(SOUND_STORAGE_KEY, on ? "on" : "off");
-  } catch {}
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(SOUND_STORAGE_KEY, on ? "on" : "off");
+    } catch {}
+  }
+  if (!on) muteListeners.forEach((fn) => fn());
 }
 
 export function nextMelodyIndex(current: number): number {
@@ -62,9 +76,17 @@ export function nextMelodyIndex(current: number): number {
   return (Math.floor(current) + 1) % SILENT_NIGHT_HZ.length;
 }
 
-/** Phát 1 nốt hộp nhạc celesta ấm áp */
-function playCelestaTone(ctx: AudioContext, freq: number, delaySec = 0, peak = 0.1, dur = 1.15): void {
-  const t0 = ctx.currentTime + delaySec;
+/** Phát 1 nốt hộp nhạc celesta ấm áp (cho phép truyền destination GainNode để fade mượt) */
+export function playCelestaTone(
+  ctx: AudioContext,
+  freq: number,
+  delaySec = 0,
+  peak = 0.1,
+  dur = 1.15,
+  destination?: AudioNode,
+): void {
+  const t0 = Math.max(ctx.currentTime, ctx.currentTime + delaySec);
+  const dest = destination ?? ctx.destination;
 
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
@@ -86,9 +108,9 @@ function playCelestaTone(ctx: AudioContext, freq: number, delaySec = 0, peak = 0
   gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.65);
 
   osc1.connect(gain1);
-  gain1.connect(ctx.destination);
+  gain1.connect(dest);
   osc2.connect(gain2);
-  gain2.connect(ctx.destination);
+  gain2.connect(dest);
 
   osc1.start(t0);
   osc2.start(t0);

@@ -1232,6 +1232,156 @@ body[data-theme="xmas"] .ritual-launch-time {
 .ritual-modal.is-xmas .ritual-next.is-ready { background: #2A6653; color: #FFFBF4; }
 .ritual-modal.is-xmas.tone-pm .ritual-next.is-ready { background: #FFE699; color: #153128; }
 
+/* ---------- Interactive 3D Advent Tree & Music Box Strip ---------- */
+.advent-tree-shell {
+  position: relative;
+}
+.advent-3d-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFE699;
+  background: rgba(13, 33, 27, .82);
+  border: 1px solid rgba(242, 201, 125, .6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.advent-3d-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.advent-tree-stage.is-3d {
+  padding: 0 0 10px;
+  overflow: hidden;
+  background: radial-gradient(85% 65% at 50% 24%, rgba(255, 230, 153, .16) 0%, rgba(18, 46, 37, .94) 52%, rgba(9, 23, 19, .98) 100%);
+}
+.advent-3d-wrap {
+  position: relative;
+  width: 100%;
+  height: 300px;
+}
+.advent-3d-mount {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.advent-3d-mount.is-ready {
+  opacity: 1;
+}
+.advent-3d-canvas {
+  display: block;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.advent-3d-canvas:active {
+  cursor: grabbing;
+}
+.advent-3d-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFE699;
+}
+.advent-3d-hint {
+  margin: 2px 12px 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(9, 23, 19, .78);
+  border: 1px solid rgba(242, 201, 125, .28);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFE699;
+}
+.advent-tree-candles.is-3d-candles {
+  margin-top: 2px;
+}
+
+.music-strip {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  background: rgba(255, 251, 244, .09);
+  border: 1.2px solid rgba(242, 201, 125, .42);
+}
+.music-strip.is-playing {
+  background: linear-gradient(135deg, rgba(184, 45, 64, .34), rgba(31, 74, 60, .62));
+  border-color: rgba(255, 230, 153, .78);
+}
+.music-play,
+.music-next {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.music-play {
+  background: linear-gradient(180deg, #FFE699, #E5B55C);
+  color: #2C1E1B;
+  border: none;
+}
+.music-next {
+  background: rgba(255, 251, 244, .12);
+  color: #FFFBF4;
+  border: 1px solid rgba(255, 230, 153, .38);
+}
+.music-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.music-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFE699;
+}
+.music-title {
+  font-size: 14px;
+  color: #FFFBF4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-setting {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xmas-musicbtn.playing {
+  box-shadow: 0 0 0 2px rgba(255, 230, 153, .75);
+  animation: musicPulse 2.2s ease-in-out infinite;
+}
+@keyframes musicPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
 /* ---------- Reduced Motion Safety ---------- */
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none !important; }
@@ -1245,6 +1395,7 @@ body[data-theme="xmas"] .ritual-launch-time {
   .xmas-smoke,
   .xmas-win-glow,
   .xmas-snowbtn,
+  .xmas-musicbtn,
   .xmas-village .cabin-puff circle,
   .advent-flame,
   .at-beacon,

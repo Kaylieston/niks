@@ -1,5 +1,5 @@
 /* Niks service worker — mở được khi offline, nhưng luôn ưu tiên bản mới nhất khi có mạng */
-const CACHE = "niks-v7";
+const CACHE = "niks-v8";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/bg/picnic.jpg"];
 
 self.addEventListener("install", (e) => {

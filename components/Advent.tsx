@@ -9,8 +9,10 @@ import { ADVENT_DAYS, ADVENT_WEEKS, getAdventDay, type AdventDay, type OrnamentK
 import { ADVENT_LETTERS, type PersonalLetter } from "@/lib/advent-letters";
 import { adventCandlesLit, isDayUnlocked } from "@/lib/advent-logic";
 import { getSoundEnabled, playChimeChord, setSoundEnabled } from "@/lib/chimes";
+import { musicBox, useMusicBox, type MusicScope } from "@/lib/music-box";
 import { haptic } from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { AdventTree3D } from "./AdventTree3D";
 
 /* ================= 5 NGỌN NẾN MÙA VỌNG ================= */
 export function AdventWreathSvg({ lit, compact }: { lit: 0 | 1 | 2 | 3 | 4 | 5; compact?: boolean }) {
@@ -552,6 +554,7 @@ export function AdventModal({
   openedDays,
   glowDays,
   isPreview = false,
+  musicScope = "advent",
   onOpenDay,
   onClose,
   toast,
@@ -562,6 +565,7 @@ export function AdventModal({
   openedDays: number[];
   glowDays: Set<number>;
   isPreview?: boolean;
+  musicScope?: MusicScope;
   onOpenDay: (day: number) => void;
   onClose: () => void;
   toast: (m: string) => void;
@@ -569,12 +573,18 @@ export function AdventModal({
   const { tr, lang } = useI18n();
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [soundOn, setSoundOn] = useState(true);
+  const [view3D, setView3D] = useState(true);
+  const music = useMusicBox();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const revealCloseRef = useRef<HTMLButtonElement>(null);
   const openedSet = useMemo(() => new Set(openedDays), [openedDays]);
 
   useEffect(() => {
-    if (!open) { setSelectedDay(null); return; }
+    if (!open) {
+      setSelectedDay(null);
+      if (musicScope === "advent") musicBox.pause();
+      return;
+    }
     setSoundOn(getSoundEnabled());
     if (initialDay && isDayUnlocked(initialDay, currentDay)) {
       if (!openedSet.has(initialDay)) {
@@ -623,7 +633,21 @@ export function AdventModal({
     setSoundOn(next);
     setSoundEnabled(next);
     haptic("light");
-    if (next) playChimeChord();
+    if (!next) musicBox.pause();
+    else playChimeChord();
+  };
+
+  const toggleMusic = () => {
+    haptic("light");
+    const playing = musicBox.toggle();
+    if (playing) setSoundOn(true);
+  };
+
+  const skipCarol = () => {
+    haptic("light");
+    const wasPlaying = musicBox.getSnapshot().playing;
+    musicBox.nextCarol();
+    if (wasPlaying) setSoundOn(true);
   };
 
   const handleDoorTap = (day: number) => {
@@ -675,7 +699,58 @@ export function AdventModal({
           </div>
         )}
 
-        <AdventTreeSvg currentDay={currentDay} openedSet={openedSet} glowDays={glowDays} onSelectDay={handleDoorTap} />
+        <div className="advent-tree-shell">
+          <button
+            type="button"
+            className="advent-3d-toggle"
+            onClick={() => { haptic("light"); setView3D((v) => !v); }}
+            aria-label={view3D ? tr("Chuyển sang cây thông 2D", "Switch to 2D tree") : tr("Chuyển sang cây thông 3D", "Switch to 3D tree")}
+          >
+            {view3D ? "2D" : "3D ✨"}
+          </button>
+          {view3D ? (
+            <AdventTree3D
+              currentDay={currentDay}
+              openedSet={openedSet}
+              glowDays={glowDays}
+              paused={selectedDay !== null}
+              onSelectDay={handleDoorTap}
+              footer={
+                <div className="advent-tree-candles is-3d-candles">
+                  <AdventWreathSvg lit={adventCandlesLit(currentDay)} compact />
+                </div>
+              }
+              fallback={<AdventTreeSvg currentDay={currentDay} openedSet={openedSet} glowDays={glowDays} onSelectDay={handleDoorTap} />}
+            />
+          ) : (
+            <AdventTreeSvg currentDay={currentDay} openedSet={openedSet} glowDays={glowDays} onSelectDay={handleDoorTap} />
+          )}
+        </div>
+
+        {/* Hộp nhạc Giáng Sinh đa âm */}
+        <div className={`music-strip ${music.playing ? "is-playing" : ""}`}>
+          <button
+            type="button"
+            className="music-play"
+            aria-pressed={music.playing}
+            aria-label={music.playing ? tr("Tạm dừng hộp nhạc", "Pause music box") : tr("Phát hộp nhạc Giáng Sinh", "Play Christmas music box")}
+            onClick={toggleMusic}
+          >
+            {music.playing ? "❚❚" : "▶"}
+          </button>
+          <div className="music-info">
+            <span className="music-lbl">{music.playing ? tr("Đang phát hộp nhạc ♪", "Music box playing ♪") : tr("Hộp nhạc Giáng Sinh", "Christmas music box")}</span>
+            <b className="music-title">{lang === "en" ? music.carol.titleEn : music.carol.titleVi}</b>
+          </div>
+          <button
+            type="button"
+            className="music-next"
+            aria-label={tr("Chuyển bài tiếp theo", "Next carol")}
+            onClick={skipCarol}
+          >
+            ⏭
+          </button>
+        </div>
 
         <div className="advent-meta-row">
           <span className="advent-count">{tr(`${openedDays.length}/25 món đã treo`, `${openedDays.length}/25 ornaments hung`)}</span>

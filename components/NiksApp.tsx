@@ -31,6 +31,7 @@ import {
   type AdventOpenedMap,
 } from "@/lib/advent-logic";
 import { playSnowShimmer } from "@/lib/chimes";
+import { getMusicScope, musicBox, setMusicScope, useMusicBox, type MusicScope } from "@/lib/music-box";
 import { ProfileCard, SkinQuiz, TonightCard } from "./Smart";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
@@ -63,7 +64,9 @@ function App() {
   const [adventPreview, setAdventPreview] = useState<string | null>(null);
   const [localAdvent, setLocalAdvent] = useState<AdventOpenedMap>({});
   const [previewOpened, setPreviewOpened] = useState<number[]>([]);
+  const [musicScope, setMusicScopeState] = useState<MusicScope>("advent");
   const [dayStamp, setDayStamp] = useState(() => dateKey());
+  const music = useMusicBox();
   const sky = useSky(xmas);
   const onFirstSnowShake = useCallback(() => {
     setToastMsg((prev) => prev ?? tr("❄️ Quả cầu tuyết đã xoay!", "❄️ Snowglobe swirled!"));
@@ -73,6 +76,7 @@ function App() {
   useEffect(() => {
     try {
       setAdventPreview(new URLSearchParams(location.search).get("advent"));
+      setMusicScopeState(getMusicScope());
       const raw = localStorage.getItem(ADVENT_STORAGE_KEY);
       if (raw) setLocalAdvent(sanitizeAdventOpened(JSON.parse(raw)));
     } catch {}
@@ -82,6 +86,16 @@ function App() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
+
+  useEffect(() => {
+    if (!xmas) musicBox.pause();
+  }, [xmas]);
+
+  const updateMusicScope = useCallback((next: MusicScope) => {
+    setMusicScopeState(next);
+    setMusicScope(next);
+    if (next === "advent" && !adventModal.open) musicBox.pause();
+  }, [adventModal.open]);
 
   /** Xong một routine: mèo nhảy cổ vũ + rung */
   const celebrate = useCallback(() => {
@@ -225,6 +239,18 @@ function App() {
             toast={setToastMsg}
             snowBurst={snow.burst}
             onShakeSnow={snow.shake}
+            musicScope={musicScope}
+            musicPlaying={music.playing}
+            onToggleMusic={() => {
+              haptic("light");
+              const playing = musicBox.toggle();
+              const snap = musicBox.getSnapshot();
+              setToastMsg(
+                playing
+                  ? tr(`🎵 Đang phát: ${snap.carol.titleVi}`, `🎵 Playing: ${snap.carol.titleEn}`)
+                  : tr("Đã tạm dừng hộp nhạc", "Music box paused"),
+              );
+            }}
             adventCurrentDay={currentAdventDay}
             adventDaysLeft={adventDaysLeft}
             openedAdventDays={openedAdventDays}
@@ -252,7 +278,14 @@ function App() {
       </nav>
 
       <Sheet open={settings} onClose={() => setSettings(false)} title={tr("Cài đặt", "Settings")}>
-        <SettingsPanel state={state} mutate={mutate} sky={sky} openQuiz={() => { setSettings(false); setQuiz(true); }} />
+        <SettingsPanel
+          state={state}
+          mutate={mutate}
+          sky={sky}
+          musicScope={musicScope}
+          setMusicScope={updateMusicScope}
+          openQuiz={() => { setSettings(false); setQuiz(true); }}
+        />
       </Sheet>
 
       <Sheet open={quiz} onClose={() => setQuiz(false)} title={tr("Hồ sơ da", "Skin profile")}>
@@ -267,6 +300,7 @@ function App() {
           openedDays={openedAdventDays}
           glowDays={adventGlowDays}
           isPreview={isPreviewMode}
+          musicScope={musicScope}
           onOpenDay={openAdventDay}
           onClose={() => setAdventModal({ open: false, day: null })}
           toast={setToastMsg}
@@ -307,6 +341,9 @@ function TodayView({
   toast,
   snowBurst,
   onShakeSnow,
+  musicScope,
+  musicPlaying,
+  onToggleMusic,
   adventCurrentDay: curAdventDay,
   adventDaysLeft,
   openedAdventDays,
@@ -324,6 +361,9 @@ function TodayView({
   toast: (m: string) => void;
   snowBurst: number;
   onShakeSnow: () => void;
+  musicScope: MusicScope;
+  musicPlaying: boolean;
+  onToggleMusic: () => void;
   adventCurrentDay: number;
   adventDaysLeft: number;
   openedAdventDays: number[];
@@ -386,6 +426,21 @@ function TodayView({
           <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
           <h1>Hi {USER_NAME}</h1>
         </div>
+        {xmas && musicScope === "everywhere" && (
+          <button
+            type="button"
+            className={`iconbtn xmas-musicbtn ${musicPlaying ? "playing" : ""}`}
+            aria-pressed={musicPlaying}
+            aria-label={musicPlaying ? tr("Tạm dừng hộp nhạc", "Pause music box") : tr("Phát hộp nhạc Giáng Sinh", "Play Christmas music box")}
+            onClick={onToggleMusic}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+          </button>
+        )}
         {xmas && (
           <button
             type="button"
@@ -492,7 +547,21 @@ function TodayView({
 }
 
 /* ================= CÀI ĐẶT ================= */
-function SettingsPanel({ state, mutate, sky, openQuiz }: { state: State; mutate: Mutate; sky: ReturnType<typeof useSky>; openQuiz: () => void }) {
+function SettingsPanel({
+  state,
+  mutate,
+  sky,
+  musicScope,
+  setMusicScope: onMusicScope,
+  openQuiz,
+}: {
+  state: State;
+  mutate: Mutate;
+  sky: ReturnType<typeof useSky>;
+  musicScope: MusicScope;
+  setMusicScope: (s: MusicScope) => void;
+  openQuiz: () => void;
+}) {
   const { tr, lang, setLang, L } = useI18n();
   const theme = useTheme();
   return (
@@ -508,6 +577,20 @@ function SettingsPanel({ state, mutate, sky, openQuiz }: { state: State; mutate:
             ))}
           </div>
           <p className="small">{tr("Tự động bật từ 1/12 đến 5/1.", "Turns on automatically from Dec 1 to Jan 5.")}</p>
+          {theme.xmas && (
+            <div className="music-setting">
+              <div className="label">{tr("Hộp nhạc Giáng Sinh", "Christmas music box")}</div>
+              <div className="seg" role="group" aria-label={tr("Phạm vi hộp nhạc", "Music box scope")}>
+                <button aria-pressed={musicScope === "advent"} onClick={() => { haptic(); onMusicScope("advent"); }}>
+                  {tr("Trong Mùa Vọng", "Advent only")}
+                </button>
+                <button aria-pressed={musicScope === "everywhere"} onClick={() => { haptic(); onMusicScope("everywhere"); }}>
+                  {tr("Khắp ứng dụng", "Everywhere")}
+                </button>
+              </div>
+              <p className="small">{tr("Mặc định phát trong Lịch Mùa Vọng; bật Khắp ứng dụng để nghe nhạc khi chăm da.", "Plays in Advent by default; choose Everywhere to listen across the whole app.")}</p>
+            </div>
+          )}
         </div>
       )}
       <div className="card">
