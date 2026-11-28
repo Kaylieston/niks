@@ -1,0 +1,596 @@
+/* =====================================================================
+   Niks — Cozy Storybook Christmas Theme (Direction A+)
+   Scoped strictly under body[data-theme="xmas"] so turning Christmas off
+   restores stock Niks with zero side effects.
+   ===================================================================== */
+
+body[data-theme="xmas"] {
+  --cream: #FDF5E6;
+  --blush: #B82D40;
+  --rose: #A8283B;
+  --sage: #2A5F4E;
+  --sky: #5A7F74;
+  --ink: #2C2224;
+  --card: #FFFBF4;
+  --cream-2: #F5E7D2;
+  --blush-2: #FCE6EA;
+  --sage-2: #E6F0EB;
+  --sky-2: #E6F0EC;
+  --muted: #786669;
+  --line: #EAD8BF;
+  --xmas-gold: #E5B55C;
+  --xmas-gold-lt: #FFE699;
+  --xmas-pine: #1F4A3C;
+  --xmas-pine-dk: #122B23;
+  background: #FDF5E6;
+}
+
+/* iPhone safe-area status bar blends seamlessly into the top pine garland */
+body[data-theme="xmas"]::before {
+  background: var(--xmas-pine) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body[data-theme="xmas"][data-sky="pm"]::before {
+  background: var(--xmas-pine-dk) !important;
+}
+
+/* Clear the pine-garland canopy at top and keep generous clearance above the floating tab bar */
+body[data-theme="xmas"] .views {
+  padding-top: calc(52px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- Pine Garland & Breathing Fairy Lights Canopy ---------- */
+.xmas-garland {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: 62px;
+  z-index: 25;
+  pointer-events: none;
+  overflow: visible;
+}
+.xmas-garland svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+body[data-theme="xmas"][data-sky="pm"] .xmas-garland .xg-back { fill: #102820; }
+body[data-theme="xmas"][data-sky="pm"] .xmas-garland .xg-front { fill: #183B30; }
+
+.xmas-bulb .xmas-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bulbBreathe var(--dur, 4s) ease-in-out var(--d, 0s) infinite;
+}
+body[data-theme="xmas"][data-sky="pm"] .xmas-bulb {
+  filter: drop-shadow(0 0 6px rgba(255, 230, 153, .65));
+}
+@keyframes bulbBreathe {
+  0%, 100% { opacity: .62; transform: scale(.92); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+
+/* ---------- 2-Depth Gentle Snowfall + Gold Sparkles ---------- */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+}
+.xmas-snow .flake {
+  position: absolute;
+  top: -16px;
+  width: var(--sz, 4px);
+  height: var(--sz, 4px);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 0 6px rgba(255, 255, 255, .65);
+  will-change: transform, opacity;
+  animation: snowFall var(--dur, 12s) linear var(--del, 0s) infinite;
+}
+.xmas-snow .flake.f-far {
+  opacity: .5;
+  filter: blur(1.2px);
+  animation-name: snowFallSlow;
+}
+.xmas-snow .flake.f-star {
+  background: #FFE699;
+  box-shadow: 0 0 8px rgba(255, 230, 153, .85);
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+body[data-theme="xmas"][data-sky="pm"] .xmas-snow .flake {
+  box-shadow: 0 0 8px rgba(255, 251, 244, .85);
+}
+@keyframes snowFall {
+  0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+  10% { opacity: .88; }
+  50% { transform: translate3d(var(--dx, 16px), 50vh, 0); }
+  90% { opacity: .75; }
+  100% { transform: translate3d(calc(var(--dx, 16px) * -0.5), 104vh, 0); opacity: 0; }
+}
+@keyframes snowFallSlow {
+  0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+  12% { opacity: .52; }
+  50% { transform: translate3d(calc(var(--dx, 14px) * -0.7), 50vh, 0); }
+  88% { opacity: .45; }
+  100% { transform: translate3d(var(--dx, 14px), 104vh, 0); opacity: 0; }
+}
+
+/* ---------- Day & Evening Twilight Christmas Sky ---------- */
+body[data-theme="xmas"] .skybg-am,
+body[data-theme="xmas"] .skybg-day {
+  background: linear-gradient(180deg, #F6DFC3 0%, #FDF4E4 28%, #F6E6CE 100%);
+}
+body[data-theme="xmas"][data-sky="am"]:not([data-tab="progress"]),
+body[data-theme="xmas"][data-sky="day"]:not([data-tab="progress"]) {
+  background: #FDF4E4;
+}
+body[data-theme="xmas"] .skybg-pm {
+  background: linear-gradient(180deg, #0C1E19 0%, #17332A 42%, #22473C 78%, #2B5548 100%);
+}
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) {
+  background: #0C1E19;
+}
+body[data-theme="xmas"] .skybg-pm .moon-disc {
+  top: calc(74px + env(safe-area-inset-top, 0px));
+  background: #FFE699;
+  box-shadow: 0 0 42px 10px rgba(255, 230, 153, .42);
+}
+body[data-theme="xmas"] .skybg-pm .moon-disc::after {
+  background: #132A23;
+}
+body[data-theme="xmas"] .skybg-pm .lagoon {
+  background: radial-gradient(60% 50% at 50% 0%, rgba(255, 230, 153, .22), transparent 70%), linear-gradient(180deg, #1F4439, #10251F);
+}
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .top .sub {
+  color: #FFE699;
+}
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .top .iconbtn {
+  background: rgba(255, 251, 244, .14);
+  color: #FFFBF4;
+  border: 1px solid rgba(255, 230, 153, .4);
+}
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .chips button[aria-pressed="true"],
+body[data-theme="xmas"][data-sky="pm"]:not([data-tab="progress"]) .view > .seg button[aria-pressed="true"] {
+  background: #FFE699;
+  color: #13231E;
+}
+
+/* ---------- Cards, Header & Mascot ---------- */
+body[data-theme="xmas"] .card {
+  border: 1px solid rgba(229, 181, 92, .34);
+  box-shadow: 0 8px 24px -18px rgba(44, 34, 36, .28);
+}
+body[data-theme="xmas"][data-sky="pm"] .card:not(.glass),
+body[data-theme="xmas"][data-sky="pm"] .mini {
+  box-shadow: 0 16px 34px -16px rgba(4, 12, 9, .65);
+}
+body[data-theme="xmas"] .top .iconbtn {
+  border: 1px solid rgba(229, 181, 92, .45);
+}
+body[data-theme="xmas"] .xmas-logo {
+  flex: none;
+  display: block;
+  border-radius: 13px;
+}
+body[data-theme="xmas"] .bubble {
+  border: 1.2px solid rgba(229, 181, 92, .62);
+}
+
+/* Interactive Boop Sparkle Burst on Cat Tap */
+.mascot-cat { position: relative; }
+.boop-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.boop-sparks i {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FFE699;
+  box-shadow: 0 0 6px rgba(255, 230, 153, .9);
+  animation: boopSpark .7s var(--ease) both;
+}
+.boop-sparks i:nth-child(odd) {
+  background: #FFFFFF;
+  width: 6px;
+  height: 6px;
+}
+@keyframes boopSpark {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(.4); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1.1); }
+}
+
+/* ---------- Storybook Hearth Hero Card ---------- */
+body[data-theme="xmas"] .hero {
+  background: linear-gradient(160deg, #B22C3E 0%, #751927 100%);
+  color: #FFFBF4;
+  padding: 22px 18px 18px;
+  min-height: 194px;
+  box-shadow: 0 16px 34px -14px rgba(84, 16, 27, .48);
+}
+body[data-theme="xmas"] .hero::before {
+  display: none;
+}
+body[data-theme="xmas"] .hero::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 22px;
+  border: 1.2px solid rgba(242, 201, 125, .46);
+  pointer-events: none;
+  z-index: 0;
+}
+body[data-theme="xmas"] .hero > :not(.xmas-snowcap):not(.xmas-bauble):not(.xmas-hero-tree) {
+  position: relative;
+  z-index: 1;
+}
+body[data-theme="xmas"] .hero .chip {
+  background: rgba(255, 247, 230, .18);
+  border: 1px solid rgba(242, 201, 125, .45);
+  color: #FFE699;
+  max-width: 64%;
+}
+body[data-theme="xmas"] .hero h2 {
+  color: #FFFBF4;
+  max-width: 58%;
+}
+body[data-theme="xmas"] .hero p {
+  color: #FADCE0;
+  max-width: 58%;
+}
+body[data-theme="xmas"] .hero .pill {
+  background: linear-gradient(90deg, #F8DC98 0%, #E5B55C 100%);
+  color: #4A121B;
+  box-shadow: 0 6px 16px -6px rgba(59, 10, 17, .55);
+  position: relative;
+  overflow: hidden;
+}
+body[data-theme="xmas"] .hero .pill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: ctaSheen 5.5s ease-in-out 1.5s infinite;
+  pointer-events: none;
+}
+@keyframes ctaSheen {
+  0%, 72% { transform: translateX(0); opacity: 0; }
+  76% { opacity: 1; }
+  100% { transform: translateX(420%); opacity: 0; }
+}
+
+.xmas-snowcap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 132px;
+  height: 20px;
+  z-index: 1;
+  pointer-events: none;
+}
+.xmas-bauble {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  width: 56px;
+  height: 72px;
+  z-index: 2;
+  pointer-events: none;
+  transform-origin: 50% 0%;
+  animation: baubleSway 4.8s ease-in-out infinite;
+}
+@keyframes baubleSway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+.xmas-hero-tree {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  width: 122px;
+  height: 106px;
+  z-index: 0;
+  pointer-events: none;
+}
+.xmas-twinkle {
+  animation: twinkle 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- Midnight Pine "Tonight" Card ---------- */
+body[data-theme="xmas"] .tonight {
+  background: linear-gradient(160deg, #1C3E33 0%, #112821 100%);
+  border: 1.2px solid rgba(242, 201, 125, .4);
+}
+body[data-theme="xmas"] .tonight .label {
+  color: #F2C97D;
+}
+body[data-theme="xmas"] .tonight .tn-moon {
+  color: #FFE699;
+}
+
+/* ---------- Wrapped Gift-Tag Mini Tiles ---------- */
+body[data-theme="xmas"] .mini {
+  position: relative;
+  overflow: hidden;
+  padding-top: 16px;
+}
+body[data-theme="xmas"] .mini.sky {
+  background: #E6F0EB;
+  border: 1.2px solid rgba(47, 93, 78, .42);
+}
+body[data-theme="xmas"] .mini.sky .big { color: #1F4A3C; }
+body[data-theme="xmas"] .mini.blush {
+  background: #FCE6EA;
+  border: 1.2px solid rgba(184, 45, 64, .42);
+}
+body[data-theme="xmas"] .mini.blush .big { color: #932333; }
+.xmas-rib-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  opacity: .8;
+}
+.xmas-bow {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  pointer-events: none;
+}
+
+/* ---------- Routine Snowy Village & Candy-Cane Trail ---------- */
+body[data-theme="xmas"] .daystrip button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #C43245, #9B2334);
+  color: #FFFBF4;
+  box-shadow: inset 0 0 0 1.3px rgba(242, 201, 125, .85);
+}
+body[data-theme="xmas"] .daystrip button[aria-pressed="true"] span {
+  color: #FFE699;
+}
+body[data-theme="xmas"] .scene {
+  height: 204px;
+  border: 1.3px solid rgba(229, 181, 92, .65);
+  box-shadow: 0 12px 26px -14px rgba(20, 43, 38, .45);
+}
+.xmas-smoke {
+  animation: smokeRise 3.8s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.xmas-smoke.s1 { animation-delay: 0s; }
+.xmas-smoke.s2 { animation-delay: 1.2s; }
+.xmas-smoke.s3 { animation-delay: 2.4s; }
+@keyframes smokeRise {
+  0% { opacity: 0; transform: translate(0, 6px) scale(.7); }
+  25% { opacity: .5; }
+  100% { opacity: 0; transform: translate(8px, -18px) scale(1.45); }
+}
+.xmas-win-glow {
+  animation: winFlicker 3.6s ease-in-out infinite;
+}
+@keyframes winFlicker {
+  0%, 100% { opacity: .95; }
+  45% { opacity: .78; }
+  70% { opacity: 1; }
+}
+
+body[data-theme="xmas"] .trail.xmas-trail {
+  background: rgba(23, 54, 44, .82);
+  border: 1px solid rgba(242, 201, 125, .48);
+}
+body[data-theme="xmas"] .trail.xmas-trail .tnode.start {
+  background: #B82D40;
+  color: #FFE699;
+  box-shadow: 0 0 0 2.5px #FFE699;
+}
+body[data-theme="xmas"] .xmas-rail .rail-done {
+  background: repeating-linear-gradient(-45deg, #C93345 0 6px, #FFFBF4 6px 12px);
+}
+body[data-theme="xmas"] .xmas-rail .rdot.on {
+  background: #FFE699;
+  box-shadow: 0 0 0 2px #B82D40;
+}
+body[data-theme="xmas"] .xmas-rail .cat {
+  border-color: #FFE699;
+}
+body[data-theme="xmas"] .trail.xmas-trail .tnode.end {
+  background: #FFE699;
+  box-shadow: 0 0 0 2.5px rgba(255, 251, 244, .9);
+}
+body[data-theme="xmas"] .trail.xmas-trail .tnode.end.on {
+  background: #FFE699;
+  box-shadow: 0 0 14px rgba(255, 230, 153, .85), 0 0 0 2.5px #FFFBF4;
+}
+body[data-theme="xmas"] .trail.xmas-trail .tnode.end.wiggle {
+  animation: giftWiggle 1.8s ease-in-out infinite;
+}
+@keyframes giftWiggle {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-10deg) scale(1.06); }
+  84% { transform: rotate(10deg) scale(1.06); }
+  92% { transform: rotate(-6deg); }
+}
+
+/* Step Cards: unclipped halo badge + evergreen/gold checkmark */
+body[data-theme="xmas"] .jcard {
+  border: 1px solid rgba(229, 181, 92, .42);
+}
+body[data-theme="xmas"] .jcard.done {
+  background: #EEF5F1;
+  border-color: rgba(47, 93, 78, .32);
+}
+body[data-theme="xmas"] .jthumb {
+  overflow: visible;
+}
+body[data-theme="xmas"] .jnum {
+  background: #B82D40;
+  color: #FFE699;
+  box-shadow: 0 0 0 2px #FFFBF4;
+}
+body[data-theme="xmas"] .jcard.done .jnum {
+  background: #245243;
+}
+body[data-theme="xmas"] .jtick {
+  background: #F6E9D5;
+  color: #9E8B7A;
+}
+body[data-theme="xmas"] .jtick[aria-pressed="true"] {
+  background: linear-gradient(180deg, #2A5F4E, #1F4A3C);
+  color: #FFE699;
+  box-shadow: inset 0 0 0 1px rgba(229, 181, 92, .55), inset 0 -3px 0 rgba(15, 36, 29, .35);
+}
+body[data-theme="xmas"] .rstage {
+  background: linear-gradient(180deg, #E6F0EC 0%, #FDF4E4 100%);
+  border: 1.2px solid rgba(229, 181, 92, .5);
+}
+
+/* ---------- Progress Chalet & 28-Day Christmas Tree Forest ---------- */
+.xmas-chalet {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: #1A3A31;
+}
+.xmas-chalet svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+body[data-theme="xmas"][data-tab="progress"] {
+  background: #1A3A31;
+}
+body[data-theme="xmas"] .progress .top,
+body[data-theme="xmas"] .pnav,
+body[data-theme="xmas"] .card.glass,
+body[data-theme="xmas"] .tile.glass,
+body[data-theme="xmas"] .seg.glass {
+  background: rgba(255, 251, 244, .9) !important;
+  border: 1px solid rgba(229, 181, 92, .5);
+}
+body[data-theme="xmas"] .swash::after {
+  background: #B82D40;
+}
+body[data-theme="xmas"] .progress .seg button[aria-pressed="true"] {
+  background: #B82D40;
+  color: #FFFBF4;
+  box-shadow: 0 6px 14px -8px #751927;
+}
+body[data-theme="xmas"] .big-score b {
+  color: #B82D40;
+}
+body[data-theme="xmas"] .xmas-score-cat {
+  border: none;
+  background: transparent;
+  box-shadow: 0 10px 22px -12px rgba(44, 34, 36, .45);
+}
+body[data-theme="xmas"] .garden {
+  background: linear-gradient(180deg, #EBF3EF 0%, #FAF3E6 100%) !important;
+  border: 1.2px solid rgba(47, 93, 78, .38);
+}
+body[data-theme="xmas"] .g-count b {
+  color: #B82D40;
+}
+body[data-theme="xmas"] .g-bed {
+  background: repeating-linear-gradient(180deg, transparent 0 44px, rgba(230, 218, 196, .82) 44px 52px);
+}
+body[data-theme="xmas"] .g-cell.today {
+  box-shadow: inset 0 0 0 1.8px #B82D40;
+  background: rgba(184, 45, 64, .12);
+}
+body[data-theme="xmas"] .streak-card {
+  background: linear-gradient(120deg, #FCE6EA, #FFFBF4) !important;
+  border: 1.2px solid rgba(229, 181, 92, .5);
+}
+body[data-theme="xmas"] .streak-card .accent {
+  color: #B82D40;
+}
+
+/* ---------- Liquid Glass Festive Tab Bar ---------- */
+body[data-theme="xmas"] .tabbar {
+  background: linear-gradient(180deg, rgba(255, 251, 244, .9), rgba(250, 239, 222, .84));
+  border: 1.2px solid rgba(229, 181, 92, .58);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), 0 12px 28px -12px rgba(44, 34, 36, .38);
+}
+body[data-theme="xmas"] .tab-blob {
+  background: linear-gradient(180deg, #FCE4E8, #F7D3D9);
+  box-shadow: inset 0 0 0 1px rgba(229, 181, 92, .5), 0 4px 12px -6px rgba(184, 45, 64, .5);
+}
+body[data-theme="xmas"] .tab[aria-current="page"] {
+  color: #A8283B;
+}
+
+/* ---------- Shelf, Mood & Sheets Festive Cohesion ---------- */
+body[data-theme="xmas"] .pc {
+  border: 1px solid rgba(229, 181, 92, .35);
+}
+body[data-theme="xmas"] .sheet {
+  border-top: 2px solid rgba(229, 181, 92, .5);
+}
+body[data-theme="xmas"] .quickmood button[aria-pressed="true"],
+body[data-theme="xmas"] .mb[aria-pressed="true"] {
+  background: #FAE8CC;
+  box-shadow: inset 0 0 0 1px rgba(229, 181, 92, .65);
+}
+body[data-theme="xmas"] .cal .d.today {
+  box-shadow: inset 0 0 0 2px #E5B55C;
+}
+body[data-theme="xmas"] .cal .d.sel {
+  box-shadow: inset 0 0 0 2px #B82D40;
+}
+
+/* ---------- Christmas Celebration Party ---------- */
+.xmas-party i.xp-0 {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 8px rgba(255, 255, 255, .9);
+}
+.xmas-party i.xp-1 {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: #FFE699;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+.xmas-party i.xp-2 {
+  background: #B82D40;
+}
+.xmas-party i.xp-3 {
+  background: #2A5F4E;
+}
+
+/* ---------- Reduced Motion Safety ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none !important; }
+  .xmas-bulb .xmas-halo,
+  .xmas-bauble,
+  .xmas-twinkle,
+  .xmas-smoke,
+  .xmas-win-glow,
+  .boop-sparks i,
+  body[data-theme="xmas"] .hero .pill::after,
+  body[data-theme="xmas"] .trail.xmas-trail .tnode.end.wiggle {
+    animation: none !important;
+  }
+}
