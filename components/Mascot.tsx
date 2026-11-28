@@ -1,14 +1,13 @@
 "use client";
 /** Mèo Niks: phản ứng theo chuỗi ngày — vui khi xong routine, buồn ngủ ban đêm, cổ vũ khi đạt mốc. */
 import React from "react";
-
-export type CatMood = "happy" | "sleepy" | "cheer" | "idle" | "nudge";
-export const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
+export { MILESTONES, mascotSays, type CatMood, type MascotSay } from "@/lib/mascot";
+import type { CatMood } from "@/lib/mascot";
 
 const INK = "#1F1B1D";
 const PINK = "#F4A7B4";
 
-export function Cat({ mood, size = 96 }: { mood: CatMood; size?: number }) {
+export function Cat({ mood, size = 96, festive = false }: { mood: CatMood; size?: number; festive?: boolean }) {
   const eyes = {
     happy: <path d="M47 50q4-5 8 0M65 50q4-5 8 0" stroke="#FFF7E6" strokeWidth="2.6" fill="none" strokeLinecap="round" />,
     cheer: <path d="M46 47l7 3-7 3M74 47l-7 3 7 3" stroke="#FFF7E6" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
@@ -22,7 +21,7 @@ export function Cat({ mood, size = 96 }: { mood: CatMood; size?: number }) {
     : <path d="M56 58q2 2 4 0q2 2 4 0" stroke="#FFF7E6" strokeWidth="1.6" fill="none" strokeLinecap="round" />;
 
   return (
-    <svg className={`ncat cat-${mood}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+    <svg className={`ncat cat-${mood} ${festive ? "cat-festive" : ""}`} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
       {mood === "sleepy" && <path className="cat-moon" d="M16 92a46 46 0 0 0 88 0 38 38 0 0 1-88 0z" fill="#FCE3A6" />}
       <g className="cat-tail-wrap">
         <path className="cat-tail" d="M84 92c14 0 22-8 22-20 0-8-5-12-9-10" stroke={INK} strokeWidth="8" fill="none" strokeLinecap="round" />
@@ -33,6 +32,15 @@ export function Cat({ mood, size = 96 }: { mood: CatMood; size?: number }) {
           ? <><path className="cat-paw l" d="M38 80q-10-14-6-26" stroke={INK} strokeWidth="9" strokeLinecap="round" fill="none" /><path className="cat-paw r" d="M82 80q10-14 6-26" stroke={INK} strokeWidth="9" strokeLinecap="round" fill="none" /></>
           : <><ellipse cx="48" cy="104" rx="7" ry="4.5" fill={INK} /><ellipse cx="72" cy="104" rx="7" ry="4.5" fill={INK} /></>}
         {mood === "nudge" && <path className="cat-paw wave" d="M84 84q12-6 12-20" stroke={INK} strokeWidth="8" strokeLinecap="round" fill="none" />}
+        {festive && (
+          <g className="cat-scarf">
+            <path d="M35 71c10 6 40 6 50 0l2 10c-12 7-42 7-54 0z" fill="#2A5F4E" />
+            <path d="M68 75l6 20c3 1 8 0 10-2l-5-19z" fill="#1F4A3C" />
+            <path d="M40 75h8M54 77h10M70 75h8" stroke="#F2C97D" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="60" cy="81" r="5.5" fill="#F2C97D" />
+            <circle cx="60" cy="82" r="1.4" fill="#7A5218" />
+          </g>
+        )}
         <g className="cat-head">
           <path d="M36 40L38 16 54 30M84 40L82 16 66 30" fill={INK} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
           <path d="M41 33l1-10 7 6M79 33l-1-10-7 6" fill={PINK} opacity=".55" />
@@ -43,6 +51,17 @@ export function Cat({ mood, size = 96 }: { mood: CatMood; size?: number }) {
           <ellipse cx="44" cy="58" rx="4.4" ry="2.6" fill={PINK} opacity=".7" />
           <ellipse cx="76" cy="58" rx="4.4" ry="2.6" fill={PINK} opacity=".7" />
           <path d="M34 54h-9M34 58l-8 2M86 54h9M86 58l8 2" stroke="#3A3236" strokeWidth="1.4" strokeLinecap="round" />
+          {festive && (
+            <g className="cat-santa-hat">
+              <path d="M34 32C38 9 56 1 77 7c10 3 19 11 21 22-8-4-16-2-23 2H34z" fill="#B82D40" />
+              <rect x="30" y="27" width="60" height="10.5" rx="5.2" fill="#FFFBF4" />
+              <circle cx="98" cy="29" r="7" fill="#FFFBF4" />
+              <path d="M34 31c-6-5-12-3-13 2 5 1 9 2 13-2z" fill="#2A5F4E" />
+              <path d="M35 32c-3 5-1 10 4 11 1-4 1-8-4-11z" fill="#3B7B66" />
+              <circle cx="35" cy="33" r="2.6" fill="#E0485A" />
+              <circle cx="39" cy="35" r="2.2" fill="#E0485A" />
+            </g>
+          )}
         </g>
       </g>
       {mood === "sleepy" && <g className="cat-z" fill="#FFF7E6" fontFamily="Quicksand, sans-serif" fontWeight="700">
@@ -55,26 +74,4 @@ export function Cat({ mood, size = 96 }: { mood: CatMood; size?: number }) {
         <path d="M104 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#F2B84B" /><path d="M10 50l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#F2B84B" /></g>}
     </svg>
   );
-}
-
-export type MascotSay = { mood: CatMood; vi: string; en: string };
-
-/** Mèo đang ở trạng thái nào và nói gì */
-export function mascotSays({ hour, streak, todayRatio, sectionDone, yesterdayMissed, celebrate }: {
-  hour: number; streak: number; todayRatio: number; sectionDone: boolean; yesterdayMissed: boolean; celebrate?: boolean;
-}): MascotSay {
-  const milestone = todayRatio >= 0.8 && MILESTONES.includes(streak);
-  if (celebrate || milestone) return milestone
-    ? { mood: "cheer", vi: `Mốc ${streak} ngày liên tiếp! Niks tự hào về bạn lắm 🎉`, en: `${streak} days in a row! Niks is so proud of you 🎉` }
-    : { mood: "cheer", vi: "Xong routine rồi! Da cảm ơn bạn đó ✨", en: "Routine done! Your skin says thank you ✨" };
-  if (hour >= 22 || hour < 5) return sectionDone
-    ? { mood: "sleepy", vi: "Da đã được chăm xong. Ngủ ngon nha…", en: "Skin's all cared for. Sweet dreams…" }
-    : { mood: "sleepy", vi: "Khuya rồi… rửa mặt + dưỡng ẩm thôi cũng được nè.", en: "It's late… just cleanse + moisturise tonight." };
-  if (sectionDone) return { mood: "happy", vi: streak > 1 ? `Tuyệt! Chuỗi ${streak} ngày vẫn giữ vững.` : "Tuyệt vời, xong rồi đó!", en: streak > 1 ? `Yay! Your ${streak}-day streak lives on.` : "Yay, all done!" };
-  if (streak > 0) {
-    const next = MILESTONES.find((m) => m > streak) ?? streak + 1;
-    return { mood: "idle", vi: `Còn ${next - streak} ngày nữa là tới mốc ${next} ngày. Cố lên!`, en: `${next - streak} more day${next - streak > 1 ? "s" : ""} to your ${next}-day milestone!` };
-  }
-  if (yesterdayMissed) return { mood: "nudge", vi: "Hôm qua lỡ mất rồi, không sao! Bắt đầu lại từ hôm nay nhé.", en: "Missed yesterday? No worries, start fresh today." };
-  return { mood: "idle", vi: hour < 12 ? "Chào buổi sáng! Bắt đầu routine cùng Niks nhé." : "Hôm nay da bạn thế nào?", en: hour < 12 ? "Good morning! Let's do your routine together." : "How's your skin today?" };
 }

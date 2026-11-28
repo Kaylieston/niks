@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scope } from "@/lib/defaults";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
 import { streak as calcStreak } from "@/lib/habits";
 import { LangProvider, useI18n } from "@/lib/i18n";
+import { ThemeProvider, useTheme } from "@/lib/theme";
+import { statusBarColor, type ThemePref } from "@/lib/theme-logic";
 import { QUICK_MOODS, moodName } from "@/lib/moods";
 import type { Mutate, State } from "@/lib/types";
 import { G, MoodBlob } from "./art";
@@ -14,6 +16,7 @@ import ShelfView, { paoInfo } from "./ShelfView";
 import MoodView from "./MoodView";
 import ProgressView from "./ProgressView";
 import { Cat, mascotSays } from "./Mascot";
+import { ChaletBackdrop, ChristmasParty, GarlandCanopy, GiftRibbon, HeroChristmasArt, HolidayLogo, Snowfall } from "./Christmas";
 import { ProfileCard, SkinQuiz, TonightCard } from "./Smart";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
@@ -26,11 +29,12 @@ const TABS: Tab[] = ["today", "routine", "progress", "shelf", "mood"];
 export type RoutineTarget = { scope: Scope; section: string; nonce: number };
 
 export default function NiksApp() {
-  return <LangProvider><App /></LangProvider>;
+  return <LangProvider><ThemeProvider><App /></ThemeProvider></LangProvider>;
 }
 
 function App() {
   const { tr } = useI18n();
+  const { xmas } = useTheme();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>("today");
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,7 +45,7 @@ function App() {
   const [moodPick, setMoodPick] = useState<string | null>(null);
   const [quiz, setQuiz] = useState(false);
   const [party, setParty] = useState(0);
-  const sky = useSky();
+  const sky = useSky(xmas);
 
   /** Xong một routine: mèo nhảy cổ vũ + rung */
   const celebrate = useCallback(() => {
@@ -121,10 +125,12 @@ function App() {
 
   return (
     <div className="app">
-      {tab === "progress" ? <div className="pbg" aria-hidden="true" /> : <SkyBackdrop phase={sky.phase} />}
+      {tab === "progress" ? (xmas ? <ChaletBackdrop /> : <div className="pbg" aria-hidden="true" />) : <SkyBackdrop phase={sky.phase} />}
+      {xmas && <GarlandCanopy />}
+      {xmas && <Snowfall />}
       <main className="views">
         {tab === "today" && (
-          <TodayView state={state} mutate={mutate} openSettings={() => setSettings(true)} openQuiz={() => setQuiz(true)} party={!!party}
+          <TodayView state={state} mutate={mutate} openSettings={() => setSettings(true)} openQuiz={() => setQuiz(true)} party={!!party} toast={setToastMsg}
             startRoutine={(scope, section) => { setRoutineTarget({ scope, section, nonce: Date.now() }); go("routine"); }}
             pickMood={(k) => { setMoodPick(k); go("mood"); }} goShelf={() => go("shelf")} goProgress={() => go("progress")} />
         )}
@@ -153,10 +159,12 @@ function App() {
       </Sheet>
 
       {!!party && (
-        <div className="party" key={party} aria-hidden="true">
-          {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ["--i" as any]: i, ["--x" as any]: `${(i * 37) % 100}%` }} />)}
-          <div className="party-cat"><Cat mood="cheer" size={150} /></div>
-        </div>
+        xmas ? <ChristmasParty seed={party} /> : (
+          <div className="party" key={party} aria-hidden="true">
+            {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ["--i" as any]: i, ["--x" as any]: `${(i * 37) % 100}%` }} />)}
+            <div className="party-cat"><Cat mood="cheer" size={150} /></div>
+          </div>
+        )
       )}
 
       <div className={`toast ${toastMsg ? "on" : ""}`} role="status">{toastMsg}</div>
@@ -175,11 +183,25 @@ function TabBtn({ on, label, icon, onClick }: { on: boolean; label: string; icon
 }
 
 /* ================= HÔM NAY ================= */
-function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine, pickMood, goShelf, goProgress }: {
-  state: State; mutate: Mutate; openSettings: () => void; openQuiz: () => void; party: boolean;
+function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startRoutine, pickMood, goShelf, goProgress }: {
+  state: State; mutate: Mutate; openSettings: () => void; openQuiz: () => void; party: boolean; toast: (m: string) => void;
   startRoutine: (scope: Scope, section: string) => void; pickMood: (k: string) => void; goShelf: () => void; goProgress: () => void;
 }) {
   const { tr, L, lang } = useI18n();
+  const { xmas, toggleSecret } = useTheme();
+  const logoTap = useRef<{ n: number; t: number }>({ n: 0, t: 0 });
+  const onLogoTap = () => {
+    const nowMs = Date.now();
+    const s = logoTap.current;
+    s.n = nowMs - s.t < 2200 ? s.n + 1 : 1;
+    s.t = nowMs;
+    if (s.n >= 5) {
+      s.n = 0;
+      const enabled = toggleSecret();
+      haptic("success");
+      toast(enabled ? tr("🎄 Đã mở khoá giao diện Giáng sinh!", "🎄 Christmas theme unlocked!") : tr("Đã tắt giao diện Giáng sinh", "Christmas theme turned off"));
+    }
+  };
   const now = new Date();
   const dk = dateKey(now);
   const wk = weekOf(now, state.settings.cycleStart);
@@ -198,7 +220,7 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
     const s = dayStat(state, dateKey(y));
     return s.planned > 0 && s.ratio < GOOD_DAY;
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
-  const say = mascotSays({ hour: now.getHours(), streak, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party });
+  const say = mascotSays({ hour: now.getHours(), streak, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party, festive: xmas });
   const [wiggle, setWiggle] = useState(0);
 
   const expiring = state.products.filter((p) => p.status === "active" && paoInfo(p)?.soon);
@@ -208,16 +230,27 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
   return (
     <section className="view">
       <div className="top">
-        <img className="logo" src="/icons/icon-192.png" alt="" />
+        <button className="logo-btn" type="button" onClick={onLogoTap} aria-label="Niks">
+          {xmas ? <HolidayLogo size={44} /> : <img className="logo" src="/icons/icon-192.png" alt="" />}
+        </button>
         <div className="grow">
-          <div className="sub">{L.dateLong(now)}</div>
+          <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
           <h1>Hi {USER_NAME}</h1>
         </div>
         <button className="iconbtn" aria-label={tr("Cài đặt", "Settings")} onClick={openSettings}><G name="gear" size={20} /></button>
       </div>
 
       <button className={`mascot ${say.mood}`} onClick={() => { haptic(); setWiggle(Date.now()); }} aria-label={lang === "en" ? say.en : say.vi}>
-        <span key={wiggle} className={`mascot-cat ${wiggle ? "boop" : ""}`}><Cat mood={say.mood} size={84} /></span>
+        <span key={wiggle} className={`mascot-cat ${wiggle ? "boop" : ""}`}>
+          <Cat mood={say.mood} size={84} festive={xmas} />
+          {xmas && !!wiggle && (
+            <span className="boop-sparks" aria-hidden="true">
+              {[[-34, -28], [34, -26], [-40, 2], [40, 4], [-24, 30], [26, 28], [0, -38], [0, 36]].map(([bx, by], i) => (
+                <i key={i} style={{ ["--bx" as any]: `${bx}px`, ["--by" as any]: `${by}px` }} />
+              ))}
+            </span>
+          )}
+        </span>
         <span className="bubble">{lang === "en" ? say.en : say.vi}</span>
       </button>
 
@@ -228,8 +261,14 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
         <button className="pill" onClick={() => startRoutine("face", tod)}>
           {heroDone && heroDone < heroTotal ? tr("Làm tiếp", "Continue") : tr("Bắt đầu", "Start")} <G name="arrow" size={16} width={2.5} />
         </button>
-        <img className="moon" src="/icons/icon-512.png" alt="" />
-        <div className="hero-ring"><Ring value={heroTotal ? heroDone / heroTotal : 0} /></div>
+        {xmas ? (
+          <HeroChristmasArt value={heroTotal ? heroDone / heroTotal : 0} />
+        ) : (
+          <>
+            <img className="moon" src="/icons/icon-512.png" alt="" />
+            <div className="hero-ring"><Ring value={heroTotal ? heroDone / heroTotal : 0} /></div>
+          </>
+        )}
       </div>
 
       <TonightCard state={state} mutate={mutate} openRoutine={() => startRoutine("face", "pm")} />
@@ -248,12 +287,14 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
 
       <div className="twocol">
         <button className="mini sky" onClick={goProgress}>
-          <div className="label">{tr("Chuỗi ngày", "Streak")}</div>
+          {xmas && <GiftRibbon color="pine" />}
+          <div className="label">{tr("Chuỗi ngày", "Streak")}{xmas ? " 🎄" : ""}</div>
           <div className="big">{tr(`${streak} ngày`, `${streak} day${streak === 1 ? "" : "s"}`)}</div>
           <div className="small">{tr("Hoàn thành từ 80% các bước mỗi ngày", "Days with 80%+ of steps done")}</div>
         </button>
         <button className="mini blush" onClick={goShelf}>
-          <div className="label">{expiring.length ? tr("Sắp hết hạn", "Expiring soon") : tr("Muốn mua", "Wishlist")}</div>
+          {xmas && <GiftRibbon color="berry" />}
+          <div className="label">{expiring.length ? tr("Sắp hết hạn", "Expiring soon") : tr("Muốn mua", "Wishlist")}{xmas ? " 🎁" : ""}</div>
           <div className="big">{expiring.length || wish.length} {tr("món", (expiring.length || wish.length) === 1 ? "item" : "items")}</div>
           <div className="small">{expiring.length ? expiring.map((p) => p.name).slice(0, 2).join(", ") : tr("Mở tủ đồ để xem", "Open your shelf")}</div>
         </button>
@@ -269,8 +310,22 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
 /* ================= CÀI ĐẶT ================= */
 function SettingsPanel({ state, mutate, sky, openQuiz }: { state: State; mutate: Mutate; sky: ReturnType<typeof useSky>; openQuiz: () => void }) {
   const { tr, lang, setLang, L } = useI18n();
+  const theme = useTheme();
   return (
     <div className="settings">
+      {theme.showSetting && (
+        <div className="card">
+          <div className="h3">{tr("Giao diện lễ hội", "Holiday theme")}</div>
+          <div className="seg" role="group" aria-label={tr("Giao diện lễ hội", "Holiday theme")}>
+            {(["auto", "xmas", "off"] as ThemePref[]).map((k) => (
+              <button key={k} aria-pressed={theme.pref === k} onClick={() => { haptic(); theme.setPref(k); }}>
+                {k === "auto" ? tr("Tự động", "Auto") : k === "xmas" ? tr("Giáng sinh", "Christmas") : tr("Tắt", "Off")}
+              </button>
+            ))}
+          </div>
+          <p className="small">{tr("Tự động bật từ 1/12 đến 5/1.", "Turns on automatically from Dec 1 to Jan 5.")}</p>
+        </div>
+      )}
       <div className="card">
         <div className="h3">{tr("Hồ sơ da", "Skin profile")}</div>
         <p className="small">{state.settings.skinProfile ? tr("Cập nhật khi da bạn thay đổi theo mùa.", "Update it when your skin changes with the seasons.") : tr("Trả lời 3 câu để nhận gợi ý riêng.", "Answer 3 questions for tailored suggestions.")}</p>
@@ -314,9 +369,8 @@ export type SkyPhase = "am" | "day" | "pm";
 type SkyPref = SkyPhase | "auto";
 const SKY_KEY = "niks-sky";
 const phaseAt = (h: number): SkyPhase => (h >= 5 && h < 11 ? "am" : h >= 11 && h < 17 ? "day" : "pm");
-const SKY_TOP: Record<SkyPhase, string> = { am: "#FCE1D4", day: "#FFF7E6", pm: "#1E2A3A" };
 
-function useSky() {
+function useSky(xmas: boolean) {
   const [pref, setPrefState] = useState<SkyPref>("auto");
   const [hour, setHour] = useState(() => new Date().getHours());
   useEffect(() => {
@@ -330,8 +384,8 @@ function useSky() {
   const phase = pref === "auto" ? phaseAt(hour) : pref;
   useEffect(() => {
     document.body.dataset.sky = phase;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKY_TOP[phase]);
-  }, [phase]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", statusBarColor(phase, xmas));
+  }, [phase, xmas]);
   const setPref = (p: SkyPref) => { setPrefState(p); try { localStorage.setItem(SKY_KEY, p); } catch {} };
   return { pref, setPref, phase };
 }

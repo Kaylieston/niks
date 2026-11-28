@@ -5,10 +5,12 @@ import type { Scope } from "@/lib/defaults";
 import { dateKey } from "@/lib/dates";
 import { GOOD_DAY, dayStat, daysBetween, productUse, quarterOf, streak as calcStreak, type DayStat } from "@/lib/habits";
 import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 import type { State } from "@/lib/types";
 import { G, ProductArt, productLook } from "./art";
 import { SkinStats } from "./Skin";
 import { InsightsCard, ProgressPhotos, SkinGarden } from "./Growth";
+import { HolidayCatAvatar } from "./Christmas";
 
 export type Period = "day" | "month" | "quarter";
 const SCOPES: Scope[] = ["face", "hair", "body"];
@@ -26,6 +28,7 @@ export function periodDays(period: Period, anchor: Date) {
 
 export default function ProgressView({ state }: { state: State }) {
   const { tr, L, lang } = useI18n();
+  const { xmas } = useTheme();
   const [period, setPeriod] = useState<Period>("month");
   const [anchor, setAnchor] = useState(() => new Date());
   const { from, keys } = periodDays(period, anchor);
@@ -90,10 +93,10 @@ export default function ProgressView({ state }: { state: State }) {
             <div className="big-score"><b>{score}</b><span>/100</span></div>
             <p>{mood}</p>
           </div>
-          <img className="score-cat" src="/icons/cat-avatar.png" alt="" />
+          {xmas ? <HolidayCatAvatar size={84} /> : <img className="score-cat" src="/icons/cat-avatar.png" alt="" />}
           <span className="spark s1">✦</span><span className="spark s2">✦</span>
         </div>
-        {period === "day" ? <DayBreakdown s={stats[0]} /> : <TrendChart stats={stats} period={period} lang={lang} />}
+        {period === "day" ? <DayBreakdown s={stats[0]} /> : <TrendChart stats={stats} period={period} lang={lang} xmas={xmas} />}
       </div>
 
       <div className="tiles">
@@ -193,7 +196,10 @@ function DayBreakdown({ s }: { s?: DayStat }) {
 }
 
 /** Tháng: đường theo ngày · Quý: đường theo tuần */
-function TrendChart({ stats, period, lang }: { stats: DayStat[]; period: Period; lang: string }) {
+function TrendChart({ stats, period, lang, xmas }: { stats: DayStat[]; period: Period; lang: string; xmas?: boolean }) {
+  const strokeCol = xmas ? "#B82D40" : "#D9737F";
+  const fillCol = xmas ? "#B82D40" : "#EFA9BA";
+  const pulseCol = xmas ? "#E5B55C" : "#D9737F";
   const pts = useMemo(() => {
     if (period === "month") return stats.map((s) => ({ v: s.planned ? s.ratio : null, label: String(+s.key.slice(8)) }));
     const weeks: { v: number | null; label: string }[] = [];
@@ -220,15 +226,15 @@ function TrendChart({ stats, period, lang }: { stats: DayStat[]; period: Period;
     <svg className="trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="trend">
       <defs>
         <linearGradient id="trendfill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#EFA9BA" stopOpacity=".45" /><stop offset="1" stopColor="#EFA9BA" stopOpacity="0" />
+          <stop offset="0" stopColor={fillCol} stopOpacity={xmas ? ".32" : ".45"} /><stop offset="1" stopColor={fillCol} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {[0.5, 1].map((v) => <line key={v} x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} stroke="#F1D9DE" strokeDasharray="3 4" />)}
+      {[0.5, 1].map((v) => <line key={v} x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} stroke={xmas ? "#EAD8BF" : "#F1D9DE"} strokeDasharray="3 4" />)}
       {area && <path d={area} fill="url(#trendfill)" className={`t-area ${drawn ? "on" : ""}`} />}
-      {real.length > 1 && <polyline points={line} fill="none" stroke="#D9737F" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round"
+      {real.length > 1 && <polyline points={line} fill="none" stroke={strokeCol} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round"
         pathLength={1} className={`t-line ${drawn ? "on" : ""}`} />}
-      {real.map((p) => <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={pts.length > 20 ? 2.2 : 3.6} fill="#fff" stroke="#D9737F" strokeWidth="2" />)}
-      {last && <circle cx={x(last.i)} cy={y(last.v)} r={5.5} fill="#D9737F" className="t-last" />}
+      {real.map((p) => <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={pts.length > 20 ? 2.2 : 3.6} fill="#fff" stroke={strokeCol} strokeWidth="2" />)}
+      {last && <circle cx={x(last.i)} cy={y(last.v)} r={5.5} fill={pulseCol} stroke={xmas ? strokeCol : "none"} strokeWidth={xmas ? "2" : "0"} className="t-last" />}
       {pts.map((p, i) => (i % every === 0 || (i === pts.length - 1 && i % every >= every / 2 + 0.5)) && (
         <text key={i} x={x(i)} y={H - 6} fontSize="10" textAnchor="middle" fill="#8C949C">{p.label}</text>
       ))}
