@@ -1,4 +1,4 @@
-/** Logic chủ đề lễ hội: tự động bật Giáng sinh từ 25/11 đến 5/1, có thể bật/tắt trong Cài đặt hoặc ?xmas=1/0. */
+/** Logic chủ đề lễ hội: tự động bật Giáng sinh từ 1/12 đến 5/1, có thể bật sớm bằng cách chạm bí mật hoặc trong Cài đặt. */
 
 export type ThemePref = "auto" | "xmas" | "off";
 export type SkyPhaseKey = "am" | "day" | "pm";
@@ -15,11 +15,25 @@ const XMAS_TOP: Record<SkyPhaseKey, string> = {
   pm: "#122B23",
 };
 
-/** Mùa Giáng sinh tự động: từ 25/11 đến hết 5/1 theo giờ địa phương */
+/** Mùa Giáng sinh tự động: từ 1/12 đến hết 5/1 theo giờ địa phương */
 export function isChristmasSeason(d: Date = new Date()): boolean {
-  const m = d.getMonth(); // 0 = Jan, 10 = Nov, 11 = Dec
+  const m = d.getMonth(); // 0 = Jan, 11 = Dec
   const day = d.getDate();
-  return (m === 10 && day >= 25) || m === 11 || (m === 0 && day <= 5);
+  return m === 11 || (m === 0 && day <= 5);
+}
+
+/** Hiện mục Cài đặt lễ hội khi đã vào mùa (1/12–5/1) hoặc đã mở khoá sớm bằng chạm bí mật / ?xmas=1 */
+export function shouldShowHolidaySetting(
+  pref: ThemePref,
+  override: boolean | null,
+  d: Date = new Date()
+): boolean {
+  return isChristmasSeason(d) || pref === "xmas" || override === true;
+}
+
+/** Trạng thái tiếp theo khi kích hoạt công tắc bí mật */
+export function nextSecretThemePref(currentlyXmas: boolean): ThemePref {
+  return currentlyXmas ? "off" : "xmas";
 }
 
 export function parseThemePref(raw: string | null | undefined): ThemePref {

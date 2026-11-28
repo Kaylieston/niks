@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scope } from "@/lib/defaults";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
 import { streak as calcStreak } from "@/lib/habits";
@@ -130,7 +130,7 @@ function App() {
       {xmas && <Snowfall />}
       <main className="views">
         {tab === "today" && (
-          <TodayView state={state} mutate={mutate} openSettings={() => setSettings(true)} openQuiz={() => setQuiz(true)} party={!!party}
+          <TodayView state={state} mutate={mutate} openSettings={() => setSettings(true)} openQuiz={() => setQuiz(true)} party={!!party} toast={setToastMsg}
             startRoutine={(scope, section) => { setRoutineTarget({ scope, section, nonce: Date.now() }); go("routine"); }}
             pickMood={(k) => { setMoodPick(k); go("mood"); }} goShelf={() => go("shelf")} goProgress={() => go("progress")} />
         )}
@@ -183,12 +183,25 @@ function TabBtn({ on, label, icon, onClick }: { on: boolean; label: string; icon
 }
 
 /* ================= HÔM NAY ================= */
-function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine, pickMood, goShelf, goProgress }: {
-  state: State; mutate: Mutate; openSettings: () => void; openQuiz: () => void; party: boolean;
+function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startRoutine, pickMood, goShelf, goProgress }: {
+  state: State; mutate: Mutate; openSettings: () => void; openQuiz: () => void; party: boolean; toast: (m: string) => void;
   startRoutine: (scope: Scope, section: string) => void; pickMood: (k: string) => void; goShelf: () => void; goProgress: () => void;
 }) {
   const { tr, L, lang } = useI18n();
-  const { xmas } = useTheme();
+  const { xmas, toggleSecret } = useTheme();
+  const logoTap = useRef<{ n: number; t: number }>({ n: 0, t: 0 });
+  const onLogoTap = () => {
+    const nowMs = Date.now();
+    const s = logoTap.current;
+    s.n = nowMs - s.t < 2200 ? s.n + 1 : 1;
+    s.t = nowMs;
+    if (s.n >= 5) {
+      s.n = 0;
+      const enabled = toggleSecret();
+      haptic("success");
+      toast(enabled ? tr("🎄 Đã mở khoá giao diện Giáng sinh!", "🎄 Christmas theme unlocked!") : tr("Đã tắt giao diện Giáng sinh", "Christmas theme turned off"));
+    }
+  };
   const now = new Date();
   const dk = dateKey(now);
   const wk = weekOf(now, state.settings.cycleStart);
@@ -217,7 +230,9 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
   return (
     <section className="view">
       <div className="top">
-        {xmas ? <HolidayLogo size={44} /> : <img className="logo" src="/icons/icon-192.png" alt="" />}
+        <button className="logo-btn" type="button" onClick={onLogoTap} aria-label="Niks">
+          {xmas ? <HolidayLogo size={44} /> : <img className="logo" src="/icons/icon-192.png" alt="" />}
+        </button>
         <div className="grow">
           <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
           <h1>Hi {USER_NAME}</h1>
@@ -298,17 +313,19 @@ function SettingsPanel({ state, mutate, sky, openQuiz }: { state: State; mutate:
   const theme = useTheme();
   return (
     <div className="settings">
-      <div className="card">
-        <div className="h3">{tr("Giao diện lễ hội", "Holiday theme")}</div>
-        <div className="seg" role="group" aria-label={tr("Giao diện lễ hội", "Holiday theme")}>
-          {(["auto", "xmas", "off"] as ThemePref[]).map((k) => (
-            <button key={k} aria-pressed={theme.pref === k} onClick={() => { haptic(); theme.setPref(k); }}>
-              {k === "auto" ? tr("Tự động", "Auto") : k === "xmas" ? tr("Giáng sinh", "Christmas") : tr("Tắt", "Off")}
-            </button>
-          ))}
+      {theme.showSetting && (
+        <div className="card">
+          <div className="h3">{tr("Giao diện lễ hội", "Holiday theme")}</div>
+          <div className="seg" role="group" aria-label={tr("Giao diện lễ hội", "Holiday theme")}>
+            {(["auto", "xmas", "off"] as ThemePref[]).map((k) => (
+              <button key={k} aria-pressed={theme.pref === k} onClick={() => { haptic(); theme.setPref(k); }}>
+                {k === "auto" ? tr("Tự động", "Auto") : k === "xmas" ? tr("Giáng sinh", "Christmas") : tr("Tắt", "Off")}
+              </button>
+            ))}
+          </div>
+          <p className="small">{tr("Tự động bật từ 1/12 đến 5/1.", "Turns on automatically from Dec 1 to Jan 5.")}</p>
         </div>
-        <p className="small">{tr("Tự động bật từ 25/11 đến 5/1.", "Turns on automatically from Nov 25 to Jan 5.")}</p>
-      </div>
+      )}
       <div className="card">
         <div className="h3">{tr("Hồ sơ da", "Skin profile")}</div>
         <p className="small">{state.settings.skinProfile ? tr("Cập nhật khi da bạn thay đổi theo mùa.", "Update it when your skin changes with the seasons.") : tr("Trả lời 3 câu để nhận gợi ý riêng.", "Answer 3 questions for tailored suggestions.")}</p>

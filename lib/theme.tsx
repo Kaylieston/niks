@@ -1,7 +1,14 @@
 "use client";
 /** Ngữ cảnh chủ đề lễ hội: lưu trên từng thiết bị (localStorage "niks-theme") và đồng bộ body[data-theme]. */
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { parseThemePref, parseXmasOverride, resolveChristmas, type ThemePref } from "./theme-logic";
+import {
+  nextSecretThemePref,
+  parseThemePref,
+  parseXmasOverride,
+  resolveChristmas,
+  shouldShowHolidaySetting,
+  type ThemePref,
+} from "./theme-logic";
 
 const KEY = "niks-theme";
 
@@ -9,12 +16,16 @@ type ThemeCtxValue = {
   pref: ThemePref;
   setPref: (p: ThemePref) => void;
   xmas: boolean;
+  showSetting: boolean;
+  toggleSecret: () => boolean;
 };
 
 const ThemeCtx = createContext<ThemeCtxValue>({
   pref: "auto",
   setPref: () => {},
   xmas: false,
+  showSetting: false,
+  toggleSecret: () => false,
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -33,6 +44,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const xmas = mounted ? resolveChristmas(pref, override) : false;
+  const showSetting = mounted ? shouldShowHolidaySetting(pref, override) : false;
 
   useEffect(() => {
     if (xmas) document.body.dataset.theme = "xmas";
@@ -47,7 +59,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, []);
 
-  return <ThemeCtx.Provider value={{ pref, setPref, xmas }}>{children}</ThemeCtx.Provider>;
+  const toggleSecret = useCallback(() => {
+    const next = nextSecretThemePref(xmas);
+    setPref(next);
+    return next === "xmas";
+  }, [xmas, setPref]);
+
+  return (
+    <ThemeCtx.Provider value={{ pref, setPref, xmas, showSetting, toggleSecret }}>
+      {children}
+    </ThemeCtx.Provider>
+  );
 }
 
 export function useTheme() {

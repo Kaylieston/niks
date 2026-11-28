@@ -4,22 +4,41 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   isChristmasSeason,
+  nextSecretThemePref,
   parseThemePref,
   parseXmasOverride,
   resolveChristmas,
+  shouldShowHolidaySetting,
   statusBarColor,
 } from "../lib/theme-logic";
 import { mascotSays } from "../lib/mascot";
 
-test("isChristmasSeason covers Nov 25 through Jan 5 across year boundary", () => {
-  assert.equal(isChristmasSeason(new Date(2026, 10, 24)), false);
-  assert.equal(isChristmasSeason(new Date(2026, 10, 25)), true);
+test("isChristmasSeason covers Dec 1 through Jan 5 across year boundary (off before Dec)", () => {
+  assert.equal(isChristmasSeason(new Date(2026, 10, 28)), false);
+  assert.equal(isChristmasSeason(new Date(2026, 10, 30)), false);
+  assert.equal(isChristmasSeason(new Date(2026, 11, 1)), true);
   assert.equal(isChristmasSeason(new Date(2026, 11, 25)), true);
   assert.equal(isChristmasSeason(new Date(2026, 11, 31)), true);
   assert.equal(isChristmasSeason(new Date(2027, 0, 1)), true);
   assert.equal(isChristmasSeason(new Date(2027, 0, 5)), true);
   assert.equal(isChristmasSeason(new Date(2027, 0, 6)), false);
   assert.equal(isChristmasSeason(new Date(2026, 6, 15)), false);
+});
+
+test("shouldShowHolidaySetting stays hidden before Dec unless unlocked, and shows in Dec", () => {
+  const nov = new Date(2026, 10, 28);
+  const dec = new Date(2026, 11, 5);
+  assert.equal(shouldShowHolidaySetting("auto", null, nov), false);
+  assert.equal(shouldShowHolidaySetting("off", null, nov), false);
+  assert.equal(shouldShowHolidaySetting("xmas", null, nov), true);
+  assert.equal(shouldShowHolidaySetting("auto", true, nov), true);
+  assert.equal(shouldShowHolidaySetting("auto", null, dec), true);
+  assert.equal(shouldShowHolidaySetting("off", null, dec), true);
+});
+
+test("nextSecretThemePref toggles between xmas and off", () => {
+  assert.equal(nextSecretThemePref(false), "xmas");
+  assert.equal(nextSecretThemePref(true), "off");
 });
 
 test("parseThemePref falls back safely to auto for invalid or missing values", () => {
