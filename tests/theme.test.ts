@@ -7,6 +7,7 @@ import {
   resolveChristmas,
   statusBarColor,
 } from "../lib/theme-logic";
+import { mascotSays } from "../lib/mascot";
 
 test("isChristmasSeason covers Nov 25 through Jan 5 across year boundary", () => {
   assert.equal(isChristmasSeason(new Date(2026, 10, 24)), false);
@@ -52,4 +53,25 @@ test("statusBarColor returns pine canopy colors in xmas mode and stock sky color
   assert.equal(statusBarColor("am", false), "#FCE1D4");
   assert.equal(statusBarColor("day", false), "#FFF7E6");
   assert.equal(statusBarColor("pm", false), "#1E2A3A");
+});
+
+test("mascotSays returns seasonal VI/EN holiday lines when festive is true while preserving mood priority", () => {
+  const cheer = mascotSays({ hour: 20, streak: 7, todayRatio: 0.9, sectionDone: true, yesterdayMissed: false, celebrate: true, festive: true });
+  const cheerStock = mascotSays({ hour: 20, streak: 7, todayRatio: 0.9, sectionDone: true, yesterdayMissed: false, celebrate: true, festive: false });
+  assert.equal(cheer.mood, "cheer");
+  assert.notEqual(cheer.vi, cheerStock.vi);
+  assert.notEqual(cheer.en, cheerStock.en);
+
+  const sleepy = mascotSays({ hour: 23, streak: 2, todayRatio: 0.4, sectionDone: false, yesterdayMissed: false, festive: true });
+  assert.equal(sleepy.mood, "sleepy");
+  assert.ok(sleepy.vi.length > 0 && sleepy.en.length > 0);
+
+  const happy = mascotSays({ hour: 19, streak: 5, todayRatio: 0.5, sectionDone: true, yesterdayMissed: false, festive: true });
+  assert.equal(happy.mood, "happy");
+
+  const nudge = mascotSays({ hour: 10, streak: 0, todayRatio: 0, sectionDone: false, yesterdayMissed: true, festive: true });
+  assert.equal(nudge.mood, "nudge");
+
+  const stockDefault = mascotSays({ hour: 9, streak: 0, todayRatio: 0, sectionDone: false, yesterdayMissed: false });
+  assert.equal(stockDefault.vi, "Chào buổi sáng! Bắt đầu routine cùng Niks nhé.");
 });
