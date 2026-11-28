@@ -29,19 +29,32 @@ test("advent3DPositions places 25 well-spaced 3D ornaments with Day 25 at peak",
   }
 });
 
-test("Christmas Music Box defines 5 valid bilingual carols and is SSR-safe", () => {
+test("Christmas Music Box defines 5 extended 3-voice bilingual carols spanning >25 unique pitches and is SSR-safe", () => {
   assert.equal(CAROLS.length, 5);
+  const allPitches = new Set<number>();
   for (const c of CAROLS) {
     assert.ok(c.id.length > 0);
     assert.ok(c.titleVi.trim().length > 0 && c.titleEn.trim().length > 0);
     assert.ok(c.bpm >= 60 && c.bpm <= 140);
-    assert.ok(c.notes.length >= 20, `${c.id} has substantial melody`);
+    assert.ok(c.notes.length >= 45, `${c.id} has full extended arrangement (${c.notes.length} events)`);
+    let hasHarp = false;
+    let hasPad = false;
     for (const n of c.notes) {
-      assert.ok(n.midi.length >= 1);
+      assert.ok(n.melody.length >= 1);
       assert.ok(n.beats > 0);
-      for (const m of n.midi) assert.ok(m >= 48 && m <= 88);
+      for (const m of n.melody) { assert.ok(m >= 40 && m <= 96); allPitches.add(m); }
+      if (n.harp?.length) {
+        hasHarp = true;
+        for (const m of n.harp) { assert.ok(m >= 36 && m <= 96); allPitches.add(m); }
+      }
+      if (n.pad?.length) {
+        hasPad = true;
+        for (const m of n.pad) { assert.ok(m >= 36 && m <= 96); allPitches.add(m); }
+      }
     }
+    assert.ok(hasHarp && hasPad, `${c.id} includes all 3 voices (melody, harp, pad)`);
   }
+  assert.ok(allPitches.size >= 25, `Extended multi-octave note range (${allPitches.size} unique pitches)`);
 
   assert.equal(Math.round(midiToHz(69)), 440);
   assert.ok(Math.abs(midiToHz(60) - 261.63) < 0.05);
