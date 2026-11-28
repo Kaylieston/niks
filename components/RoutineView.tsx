@@ -3,12 +3,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { GROUPS, GROUP_ICON, SECTION_META, type Scope } from "@/lib/defaults";
 import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
 import type { Mutate, Product, State, Step } from "@/lib/types";
 import { G, ProductArt, productLook } from "./art";
 import { Sheet, api } from "./ui";
 import { SkinCheck } from "./Skin";
 import { ClashNotes } from "./Smart";
+import { ChristmasVillageArt, GiftFinishIcon } from "./Christmas";
 import { haptic } from "@/lib/haptics";
 import { clashWith, ingName } from "@/lib/ingredients";
 import type { RoutineTarget } from "./NiksApp";
@@ -244,35 +246,42 @@ function Journey({ tone, title, steps, byId, isDone, setDone, onOpen }: {
   isDone: (pid: string) => boolean; setDone: (pid: string, done: boolean) => void; onOpen: (i: number) => void;
 }) {
   const { tr, L } = useI18n();
+  const { xmas } = useTheme();
   const done = steps.filter((s) => isDone(s.p)).length;
   const left = steps.length - done;
   const pct = steps.length ? done / steps.length : 0;
   return (
     <>
       <div className={`scene ${tone}`}>
-        <SceneArt tone={tone} />
-        <div className="trail">
+        {xmas ? <ChristmasVillageArt tone={tone} /> : <SceneArt tone={tone} />}
+        <div className={`trail ${xmas ? "xmas-trail" : ""}`}>
           <div className="trail-head">
-            <span>{title}</span>
-            <span>{done}/{steps.length} {tr("bước", "steps")}</span>
+            <span>{xmas ? `${tone === "am" ? "☀︎" : "☾"} ${title}` : title}</span>
+            <span>{done}/{steps.length} {tr("bước", "steps")}{xmas ? " ✦" : ""}</span>
           </div>
           <div className="track">
             <span className="tnode start" aria-hidden="true">{tone === "am" ? "☀︎" : "☾"}</span>
-            <div className="rail">
+            <div className={`rail ${xmas ? "xmas-rail" : ""}`}>
               <i className="rail-done" style={{ width: `${pct * 100}%` }} />
               {steps.map((s, i) => (
                 <b key={i} className={`rdot ${isDone(s.p) ? "on" : ""}`} style={{ left: `${((i + 1) / steps.length) * 100}%` }} />
               ))}
               <img className="cat" src="/icons/cat-avatar.png" alt="" style={{ left: `${pct * 100}%` }} />
             </div>
-            <span className={`tnode end ${left === 0 ? "on" : ""}`} aria-hidden="true">✓</span>
+            <span className={`tnode end ${left === 0 ? "on" : ""} ${xmas && left === 1 ? "wiggle" : ""}`} aria-hidden="true">
+              {xmas ? <GiftFinishIcon open={left === 0} /> : "✓"}
+            </span>
           </div>
         </div>
       </div>
 
       <div className="jhead">
         <span className="jcal" aria-hidden="true"><G name="check" size={14} width={3} /></span>
-        {left === 0 ? tr(`Xong hết ${title.toLowerCase()} rồi, giỏi quá!`, `${title} all done, well done!`) : tr(`Còn ${left} bước cho ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left for ${title.toLowerCase()}!`)}
+        {left === 0
+          ? tr(`Xong hết ${title.toLowerCase()} rồi, giỏi quá!`, `${title} all done, well done!`)
+          : xmas
+          ? tr(`Còn ${left} bước để mở hộp quà ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left to unwrap ${title.toLowerCase()}!`)
+          : tr(`Còn ${left} bước cho ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left for ${title.toLowerCase()}!`)}
       </div>
 
       <ol className="jlist">

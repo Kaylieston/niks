@@ -16,6 +16,7 @@ import ShelfView, { paoInfo } from "./ShelfView";
 import MoodView from "./MoodView";
 import ProgressView from "./ProgressView";
 import { Cat, mascotSays } from "./Mascot";
+import { ChaletBackdrop, ChristmasParty, GarlandCanopy, GiftRibbon, HeroChristmasArt, HolidayLogo, Snowfall } from "./Christmas";
 import { ProfileCard, SkinQuiz, TonightCard } from "./Smart";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
@@ -124,7 +125,9 @@ function App() {
 
   return (
     <div className="app">
-      {tab === "progress" ? <div className="pbg" aria-hidden="true" /> : <SkyBackdrop phase={sky.phase} />}
+      {tab === "progress" ? (xmas ? <ChaletBackdrop /> : <div className="pbg" aria-hidden="true" />) : <SkyBackdrop phase={sky.phase} />}
+      {xmas && <GarlandCanopy />}
+      {xmas && <Snowfall />}
       <main className="views">
         {tab === "today" && (
           <TodayView state={state} mutate={mutate} openSettings={() => setSettings(true)} openQuiz={() => setQuiz(true)} party={!!party}
@@ -156,10 +159,12 @@ function App() {
       </Sheet>
 
       {!!party && (
-        <div className="party" key={party} aria-hidden="true">
-          {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ["--i" as any]: i, ["--x" as any]: `${(i * 37) % 100}%` }} />)}
-          <div className="party-cat"><Cat mood="cheer" size={150} /></div>
-        </div>
+        xmas ? <ChristmasParty seed={party} /> : (
+          <div className="party" key={party} aria-hidden="true">
+            {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ["--i" as any]: i, ["--x" as any]: `${(i * 37) % 100}%` }} />)}
+            <div className="party-cat"><Cat mood="cheer" size={150} /></div>
+          </div>
+        )
       )}
 
       <div className={`toast ${toastMsg ? "on" : ""}`} role="status">{toastMsg}</div>
@@ -183,6 +188,7 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
   startRoutine: (scope: Scope, section: string) => void; pickMood: (k: string) => void; goShelf: () => void; goProgress: () => void;
 }) {
   const { tr, L, lang } = useI18n();
+  const { xmas } = useTheme();
   const now = new Date();
   const dk = dateKey(now);
   const wk = weekOf(now, state.settings.cycleStart);
@@ -201,7 +207,7 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
     const s = dayStat(state, dateKey(y));
     return s.planned > 0 && s.ratio < GOOD_DAY;
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
-  const say = mascotSays({ hour: now.getHours(), streak, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party });
+  const say = mascotSays({ hour: now.getHours(), streak, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party, festive: xmas });
   const [wiggle, setWiggle] = useState(0);
 
   const expiring = state.products.filter((p) => p.status === "active" && paoInfo(p)?.soon);
@@ -211,16 +217,25 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
   return (
     <section className="view">
       <div className="top">
-        <img className="logo" src="/icons/icon-192.png" alt="" />
+        {xmas ? <HolidayLogo size={44} /> : <img className="logo" src="/icons/icon-192.png" alt="" />}
         <div className="grow">
-          <div className="sub">{L.dateLong(now)}</div>
+          <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
           <h1>Hi {USER_NAME}</h1>
         </div>
         <button className="iconbtn" aria-label={tr("Cài đặt", "Settings")} onClick={openSettings}><G name="gear" size={20} /></button>
       </div>
 
       <button className={`mascot ${say.mood}`} onClick={() => { haptic(); setWiggle(Date.now()); }} aria-label={lang === "en" ? say.en : say.vi}>
-        <span key={wiggle} className={`mascot-cat ${wiggle ? "boop" : ""}`}><Cat mood={say.mood} size={84} /></span>
+        <span key={wiggle} className={`mascot-cat ${wiggle ? "boop" : ""}`}>
+          <Cat mood={say.mood} size={84} festive={xmas} />
+          {xmas && !!wiggle && (
+            <span className="boop-sparks" aria-hidden="true">
+              {[[-34, -28], [34, -26], [-40, 2], [40, 4], [-24, 30], [26, 28], [0, -38], [0, 36]].map(([bx, by], i) => (
+                <i key={i} style={{ ["--bx" as any]: `${bx}px`, ["--by" as any]: `${by}px` }} />
+              ))}
+            </span>
+          )}
+        </span>
         <span className="bubble">{lang === "en" ? say.en : say.vi}</span>
       </button>
 
@@ -231,8 +246,14 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
         <button className="pill" onClick={() => startRoutine("face", tod)}>
           {heroDone && heroDone < heroTotal ? tr("Làm tiếp", "Continue") : tr("Bắt đầu", "Start")} <G name="arrow" size={16} width={2.5} />
         </button>
-        <img className="moon" src="/icons/icon-512.png" alt="" />
-        <div className="hero-ring"><Ring value={heroTotal ? heroDone / heroTotal : 0} /></div>
+        {xmas ? (
+          <HeroChristmasArt value={heroTotal ? heroDone / heroTotal : 0} />
+        ) : (
+          <>
+            <img className="moon" src="/icons/icon-512.png" alt="" />
+            <div className="hero-ring"><Ring value={heroTotal ? heroDone / heroTotal : 0} /></div>
+          </>
+        )}
       </div>
 
       <TonightCard state={state} mutate={mutate} openRoutine={() => startRoutine("face", "pm")} />
@@ -251,12 +272,14 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, startRoutine,
 
       <div className="twocol">
         <button className="mini sky" onClick={goProgress}>
-          <div className="label">{tr("Chuỗi ngày", "Streak")}</div>
+          {xmas && <GiftRibbon color="pine" />}
+          <div className="label">{tr("Chuỗi ngày", "Streak")}{xmas ? " 🎄" : ""}</div>
           <div className="big">{tr(`${streak} ngày`, `${streak} day${streak === 1 ? "" : "s"}`)}</div>
           <div className="small">{tr("Hoàn thành từ 80% các bước mỗi ngày", "Days with 80%+ of steps done")}</div>
         </button>
         <button className="mini blush" onClick={goShelf}>
-          <div className="label">{expiring.length ? tr("Sắp hết hạn", "Expiring soon") : tr("Muốn mua", "Wishlist")}</div>
+          {xmas && <GiftRibbon color="berry" />}
+          <div className="label">{expiring.length ? tr("Sắp hết hạn", "Expiring soon") : tr("Muốn mua", "Wishlist")}{xmas ? " 🎁" : ""}</div>
           <div className="big">{expiring.length || wish.length} {tr("món", (expiring.length || wish.length) === 1 ? "item" : "items")}</div>
           <div className="small">{expiring.length ? expiring.map((p) => p.name).slice(0, 2).join(", ") : tr("Mở tủ đồ để xem", "Open your shelf")}</div>
         </button>

@@ -5,10 +5,12 @@ import { dateKey, parseKey } from "@/lib/dates";
 import { dayStat } from "@/lib/habits";
 import { haptic } from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 import { insights } from "@/lib/insights";
 import { addPhoto, deletePhoto, listPhotos, type Photo } from "@/lib/photos";
 import { SKIN_BY_KEY } from "@/lib/skin";
 import type { State } from "@/lib/types";
+import { ChristmasTreeSvg } from "./Christmas";
 
 /* ================= ẢNH TIẾN TRIỂN ================= */
 type Shown = Photo & { url: string };
@@ -204,6 +206,7 @@ function PlantSvg({ kind, tall, color }: { kind: Plant; tall: boolean; color: st
 
 export function SkinGarden({ state, compact }: { state: State; compact?: boolean }) {
   const { tr, L } = useI18n();
+  const { xmas } = useTheme();
   const today = dateKey();
   const days = useMemo(() => {
     // 4 tuần gần nhất, bắt đầu từ thứ Hai
@@ -215,25 +218,32 @@ export function SkinGarden({ state, compact }: { state: State; compact?: boolean
   const plants = days.map((k) => ({ k, ...plantFor(state, k, today) }));
   const grown = plants.filter((p) => ["bloom", "bud", "sprout"].includes(p.kind)).length;
   const blooms = plants.filter((p) => p.kind === "bloom").length;
-  const level = total >= 60 ? [tr("Khu vườn cổ tích", "Fairy-tale garden"), "🏡"] : total >= 30 ? [tr("Vườn hoa rực rỡ", "Blooming garden"), "🌷"] : total >= 10 ? [tr("Vườn đang lớn", "Growing garden"), "🌿"] : [tr("Mầm non", "Little seedlings"), "🌱"];
+  const level = xmas
+    ? (total >= 60 ? [tr("Rừng thông cổ tích", "Fairy-tale forest"), "🏡"] : total >= 30 ? [tr("Rừng thông lung linh", "Twinkling pine forest"), "🎄"] : total >= 10 ? [tr("Rừng thông đang lớn", "Growing pine forest"), "🌲"] : [tr("Mầm thông tuyết", "Snowy seedlings"), "❄️"])
+    : (total >= 60 ? [tr("Khu vườn cổ tích", "Fairy-tale garden"), "🏡"] : total >= 30 ? [tr("Vườn hoa rực rỡ", "Blooming garden"), "🌷"] : total >= 10 ? [tr("Vườn đang lớn", "Growing garden"), "🌿"] : [tr("Mầm non", "Little seedlings"), "🌱"]);
   return (
     <div className={`card garden ${compact ? "compact" : ""}`}>
       <div className="row-between">
-        <div><div className="label">{tr("Khu vườn da", "Skin garden")} · {level[1]} {level[0]}</div>
-          <div className="h3">{tr(`${grown} cây trong 4 tuần`, `${grown} plant${grown === 1 ? "" : "s"} in 4 weeks`)}</div></div>
+        <div><div className="label">{xmas ? tr("Rừng thông Giáng sinh", "Christmas tree forest") : tr("Khu vườn da", "Skin garden")} · {level[1]} {level[0]}</div>
+          <div className="h3">{xmas
+            ? tr(`${grown} cây thông trong 4 tuần`, `${grown} pine tree${grown === 1 ? "" : "s"} in 4 weeks`)
+            : tr(`${grown} cây trong 4 tuần`, `${grown} plant${grown === 1 ? "" : "s"} in 4 weeks`)}</div></div>
         <div className="g-count"><b>{total}</b><span>{tr("ngày đã ghi", "days logged")}</span></div>
       </div>
       <div className="g-dow">{L.dow.map((d) => <span key={d}>{d}</span>)}</div>
       <div className="g-bed">
         {plants.map((p, i) => (
           <div key={p.k} className={`g-cell ${p.k === today ? "today" : ""} k-${p.kind}`} style={{ ["--d" as any]: i }} title={p.k}>
-            <PlantSvg kind={p.kind} tall={p.tall} color={p.color} />
+            {xmas ? <ChristmasTreeSvg kind={p.kind} tall={p.tall} /> : <PlantSvg kind={p.kind} tall={p.tall} color={p.color} />}
           </div>
         ))}
       </div>
-      <p className="small">{tr("Mỗi ngày ghi nhật ký da hoặc cảm xúc là một cây mới. Da đẹp thì cây nở hoa, làm đủ routine thì cây cao hơn.",
-        "Every day you log your skin or mood plants something new. Happy skin blooms, and a full routine makes it grow taller.")}
-        {blooms > 0 && tr(` ${blooms} bông đã nở 🌸`, ` ${blooms} in bloom 🌸`)}</p>
+      <p className="small">{xmas
+        ? tr("Mỗi ngày ghi nhật ký da hoặc cảm xúc là trồng một cây thông tuyết. Da đẹp thì cây lên đèn & sao vàng ✨",
+          "Every day you log your skin or mood plants a snowy pine. Happy skin lights up with a gold star ✨")
+        : tr("Mỗi ngày ghi nhật ký da hoặc cảm xúc là một cây mới. Da đẹp thì cây nở hoa, làm đủ routine thì cây cao hơn.",
+          "Every day you log your skin or mood plants something new. Happy skin blooms, and a full routine makes it grow taller.")}
+        {blooms > 0 && (xmas ? tr(` ${blooms} cây đã lên sao 🎄`, ` ${blooms} lit with stars 🎄`) : tr(` ${blooms} bông đã nở 🌸`, ` ${blooms} in bloom 🌸`))}</p>
     </div>
   );
 }
