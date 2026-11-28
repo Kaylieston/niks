@@ -603,15 +603,619 @@ body[data-theme="xmas"] .cal .d.sel {
   background: #2A5F4E;
 }
 
+/* ---------- Interactive Music-Box Garland Bulbs ---------- */
+.xmas-bulb-hit {
+  position: absolute;
+  top: 8px;
+  width: 40px;
+  height: 40px;
+  transform: translateX(-50%);
+  border: none;
+  background: transparent;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.xmas-bulb.sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: bulbSway .92s cubic-bezier(.32, .88, .42, 1);
+  filter: drop-shadow(0 0 10px rgba(255, 230, 153, .95));
+}
+.xmas-garland.is-burst .xmas-bulb {
+  filter: drop-shadow(0 0 10px rgba(255, 230, 153, .9));
+}
+@keyframes bulbSway {
+  0% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-16deg) scale(1.22); }
+  48% { transform: rotate(13deg) scale(1.12); }
+  74% { transform: rotate(-7deg) scale(1.05); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* ---------- Snowglobe Flurry & Header Trigger ---------- */
+.xmas-flurry {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
+}
+body[data-theme="xmas"] .toast {
+  z-index: 80;
+}
+.xmas-flurry .flurry-flake {
+  position: absolute;
+  width: var(--sz, 6px);
+  height: var(--sz, 6px);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 0 10px rgba(255, 255, 255, .9);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: flurrySwirl 3.2s cubic-bezier(.22, .68, .36, 1) var(--fdel, 0s) forwards;
+}
+.xmas-flurry .flurry-flake.ff-star {
+  background: #FFE699;
+  box-shadow: 0 0 12px rgba(255, 230, 153, .95);
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+@keyframes flurrySwirl {
+  0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(.5) rotate(0deg); }
+  14% { opacity: 1; transform: translate3d(calc(var(--fdx, 48px) * .5), 14px, 0) scale(1.15) rotate(65deg); }
+  55% { opacity: .9; transform: translate3d(calc(var(--fdx, 48px) * -.6), calc(var(--fdy, 150px) * .55), 0) scale(1) rotate(170deg); }
+  100% { opacity: 0; transform: translate3d(var(--fdx, 48px), var(--fdy, 150px), 0) scale(.65) rotate(280deg); }
+}
+.xmas-snowbtn.shaking {
+  animation: snowBtnShake .55s ease-in-out;
+}
+@keyframes snowBtnShake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-18deg) scale(1.08); }
+  45% { transform: rotate(16deg) scale(1.08); }
+  70% { transform: rotate(-10deg); }
+}
+
+/* ---------- Interactive Snowy Village Cabin ---------- */
+.xmas-village .cabin-hit {
+  cursor: pointer;
+}
+.xmas-village .cabin-puff circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cabinPuff 2s ease-out forwards;
+}
+.xmas-village .cabin-puff circle:nth-child(2) { animation-delay: .12s; }
+.xmas-village .cabin-puff circle:nth-child(3) { animation-delay: .24s; }
+@keyframes cabinPuff {
+  0% { opacity: .9; transform: translate(0, 6px) scale(.6); }
+  100% { opacity: 0; transform: translate(12px, -26px) scale(1.7); }
+}
+
+/* ---------- Christian Advent Card on Today ---------- */
+.advent-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, #214B3E 0%, #153128 60%, #241928 100%) !important;
+  color: #FFFBF4;
+  border: 1.3px solid rgba(242, 201, 125, .62) !important;
+  box-shadow: 0 14px 28px -18px rgba(18, 43, 35, .65);
+}
+.advent-card.has-gift {
+  box-shadow: 0 0 0 1px rgba(255, 230, 153, .38), 0 16px 32px -18px rgba(184, 45, 64, .55);
+}
+.advent-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.advent-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFE699;
+  background: rgba(255, 251, 244, .11);
+  border: 1px solid rgba(242, 201, 125, .5);
+}
+.advent-card .h3 {
+  color: #FFFBF4;
+  margin-bottom: 4px;
+}
+.advent-card .small {
+  color: rgba(255, 251, 244, .82);
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+.advent-cta {
+  background: linear-gradient(180deg, #FFE699, #E5B55C) !important;
+  color: #2C1E1B !important;
+  font-weight: 700;
+  border: none !important;
+  box-shadow: 0 6px 16px -8px rgba(255, 230, 153, .75);
+}
+.advent-cta.soft {
+  background: rgba(255, 251, 244, .16) !important;
+  color: #FFFBF4 !important;
+  border: 1px solid rgba(255, 230, 153, .55) !important;
+  box-shadow: none;
+}
+.advent-flame {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: candleFlicker 2.1s ease-in-out infinite;
+}
+@keyframes candleFlicker {
+  0%, 100% { opacity: .92; transform: scale(1) rotate(-2deg); }
+  50% { opacity: 1; transform: scale(1.08, 1.12) rotate(2deg); }
+}
+
+/* ---------- Full-Screen Storybook Advent Modal ---------- */
+.advent-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: linear-gradient(180deg, #0D211B 0%, #15322A 46%, #1D2B28 100%);
+  color: #FFFBF4;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px));
+}
+.advent-modal button:focus-visible,
+.at-slot:focus-visible,
+.xmas-village .cabin-hit:focus-visible,
+.xmas-bulb-hit:focus-visible {
+  outline: 2.5px solid #FFE699;
+  outline-offset: 2px;
+}
+.advent-preview-pill {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #FFE699;
+  background: rgba(255, 230, 153, .13);
+  border: 1px solid rgba(255, 230, 153, .45);
+}
+.advent-modal-inner {
+  max-width: 440px;
+  margin: 0 auto;
+}
+.advent-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.advent-bar-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #FFE699;
+  letter-spacing: .02em;
+}
+.advent-bar-title {
+  margin: 2px 0 0;
+  font-size: 22px;
+  color: #FFFBF4;
+}
+.advent-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+.advent-ibtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 230, 153, .42);
+  background: rgba(255, 251, 244, .12);
+  color: #FFFBF4;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.advent-ibtn.sm {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  color: #5A4340;
+  border-color: rgba(184, 45, 64, .25);
+  background: rgba(184, 45, 64, .08);
+}
+
+.advent-tree-stage {
+  position: relative;
+  border-radius: 24px;
+  padding: 8px 8px 4px;
+  background: radial-gradient(75% 55% at 50% 18%, rgba(255, 230, 153, .16), rgba(14, 33, 27, .9));
+  border: 1.2px solid rgba(242, 201, 125, .42);
+  box-shadow: inset 0 1px 0 rgba(255, 251, 244, .12), 0 14px 32px -16px rgba(0, 0, 0, .55);
+  margin-bottom: 12px;
+}
+.advent-tree-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.advent-tree-candles {
+  display: flex;
+  justify-content: center;
+  margin-top: -12px;
+}
+.at-slot.is-opened,
+.at-slot.is-ready {
+  cursor: pointer;
+}
+.at-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bulbBreathe 2s ease-in-out infinite;
+}
+
+.advent-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.advent-count {
+  font-weight: 700;
+  color: #FFE699;
+}
+.advent-hint {
+  color: rgba(255, 251, 244, .7);
+}
+
+.advent-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+.advent-door {
+  position: relative;
+  min-height: 70px;
+  border-radius: 16px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  border: 1px solid rgba(242, 201, 125, .28);
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.advent-door:active {
+  transform: scale(.96);
+}
+.advent-door.is-locked {
+  background: rgba(255, 251, 244, .09);
+  color: rgba(255, 251, 244, .82);
+  border-color: rgba(255, 251, 244, .22);
+}
+.advent-door.is-locked .door-num,
+.advent-door.is-locked .door25-copy small {
+  opacity: 1;
+}
+.advent-door.is-ready {
+  background: linear-gradient(155deg, #B82D40 0%, #861D2D 100%);
+  color: #FFFBF4;
+  border-color: rgba(255, 230, 153, .82);
+  box-shadow: 0 8px 18px -10px rgba(184, 45, 64, .8);
+}
+.advent-door.is-opened {
+  background: linear-gradient(180deg, #FFFBF4, #F7E8D0);
+  color: #2C2224;
+  border-color: rgba(229, 181, 92, .7);
+}
+.advent-door.is-day25 {
+  grid-column: 1 / -1;
+  min-height: 76px;
+  padding: 12px 16px;
+}
+.advent-door.is-day25.is-ready,
+.advent-door.is-day25.is-opened {
+  background: linear-gradient(135deg, #A8283B 0%, #771A29 52%, #244F40 100%);
+  color: #FFFBF4;
+  border: 1.5px solid #FFE699;
+}
+.door25-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+}
+.door25-orn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.door25-star {
+  font-size: 28px;
+}
+.door25-copy b {
+  display: block;
+  font-size: 15px;
+  color: #FFE699;
+}
+.door25-copy small {
+  font-size: 12px;
+  opacity: .88;
+}
+.door-num {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: .85;
+}
+.door-ribbon {
+  font-size: 18px;
+  line-height: 1;
+}
+.door-lock {
+  font-size: 12px;
+  opacity: .45;
+}
+.door-glow-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E5B55C;
+  box-shadow: 0 0 8px #FFE699;
+}
+.advent-tip {
+  margin: 16px 4px 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 251, 244, .68);
+}
+
+/* ---------- Daily Keepsake Reveal & Wax-Sealed Letter ---------- */
+.advent-reveal-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(8, 20, 16, .76);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.advent-reveal {
+  width: 100%;
+  max-width: 390px;
+  margin: auto 0;
+  background: linear-gradient(180deg, #FFFBF4 0%, #F9EDD8 100%);
+  color: #2C2224;
+  border-radius: 26px;
+  border: 1.6px solid rgba(229, 181, 92, .85);
+  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, .65);
+  padding: 18px 20px 20px;
+  text-align: center;
+  animation: revealUnfold .28s cubic-bezier(.22, .9, .32, 1);
+}
+@keyframes revealUnfold {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.reveal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.reveal-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #932333;
+  background: #FCE6EA;
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+.reveal-orn {
+  width: 92px;
+  height: 92px;
+  margin: 4px auto 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 230, 153, .42), rgba(255, 230, 153, 0) 70%);
+  display: grid;
+  place-items: center;
+}
+.reveal-orn.has-glow {
+  box-shadow: 0 0 28px rgba(229, 181, 92, .65);
+}
+.reveal-verse {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  line-height: 1.55;
+  font-weight: 600;
+  color: #1F4A3C;
+}
+.reveal-ref {
+  font-size: 13px;
+  font-weight: 700;
+  color: #A8283B;
+  margin-bottom: 12px;
+}
+.reveal-note {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #5C4A4D;
+}
+.reveal-glow-pill {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6B4A14;
+  background: #FCECC2;
+  border: 1px solid rgba(229, 181, 92, .7);
+  padding: 5px 11px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.wax-envelope {
+  position: relative;
+  width: 100%;
+  margin: 12px 0 4px;
+  padding: 26px 16px 18px;
+  border-radius: 18px;
+  border: 1.4px solid rgba(201, 146, 56, .65);
+  background: linear-gradient(180deg, #FDF2DE 0%, #F4DFBE 100%);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+.wax-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  background: linear-gradient(180deg, rgba(184, 45, 64, .14), rgba(184, 45, 64, .03));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.wax-seal {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #D94054, #961E30);
+  color: #FFE699;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(140, 26, 42, .45), inset 0 1px 2px rgba(255, 230, 153, .55);
+}
+.wax-envelope.is-gold .wax-seal {
+  background: radial-gradient(circle at 35% 30%, #FFE699, #C68E2E);
+  color: #5E1722;
+}
+.wax-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #7D1E2C;
+}
+
+.letter-paper {
+  position: relative;
+  margin: 12px 0 4px;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: #FFFDF8;
+  border: 1.2px solid rgba(229, 181, 92, .7);
+  text-align: left;
+  animation: revealUnfold .3s ease;
+}
+.wax-sparks {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  pointer-events: none;
+}
+.wax-sparks i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #FFE699;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+  animation: waxSpark .75s cubic-bezier(.2, .8, .3, 1) forwards;
+}
+@keyframes waxSpark {
+  0% { opacity: 1; transform: translate(0, 0) scale(.6); }
+  100% { opacity: 0; transform: translate(var(--sx, 28px), var(--sy, -22px)) scale(1.2); }
+}
+.letter-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #A8283B;
+  margin-bottom: 8px;
+}
+.letter-paper p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3B2D30;
+}
+.letter-sign {
+  margin-top: 10px;
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1F4A3C;
+}
+
+.reveal-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(229, 181, 92, .4);
+}
+.reveal-nav button {
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1F4A3C;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.reveal-nav button:disabled {
+  opacity: .28;
+  cursor: default;
+}
+
 /* ---------- Reduced Motion Safety ---------- */
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none !important; }
+  .xmas-flurry { display: none !important; }
   .boop-sparks { display: none !important; }
+  .wax-sparks { display: none !important; }
+  .xmas-bulb,
   .xmas-bulb .xmas-halo,
   .xmas-bauble,
   .xmas-twinkle,
   .xmas-smoke,
   .xmas-win-glow,
+  .xmas-snowbtn,
+  .xmas-village .cabin-puff circle,
+  .advent-flame,
+  .at-beacon,
+  .advent-reveal,
+  .letter-paper,
   .boop-sparks i,
   body[data-theme="xmas"] .hero .pill::after,
   body[data-theme="xmas"] .trail.xmas-trail .tnode.end.wiggle {

@@ -8,7 +8,7 @@ export type Product = {
 export type Step = { p: string; n: string };
 export type Day = { short: string; full: string; focus: string; sections: { key: string; steps: Step[] }[] };
 export type State = {
-  settings: { cycleStart: string; skinProfile: SkinProfile | null };
+  settings: { cycleStart: string; skinProfile: SkinProfile | null; adventOpened?: Record<string, number[]> };
   products: Product[];
   routines: Record<Scope, Record<"A" | "B", Day[]>>;
   checks: Record<string, Record<string, boolean>>;

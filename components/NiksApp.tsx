@@ -17,6 +17,20 @@ import MoodView from "./MoodView";
 import ProgressView from "./ProgressView";
 import { Cat, mascotSays } from "./Mascot";
 import { ChaletBackdrop, ChristmasParty, GarlandCanopy, GiftRibbon, HeroChristmasArt, HolidayLogo, Snowfall } from "./Christmas";
+import { AdventCard, AdventModal } from "./Advent";
+import {
+  ADVENT_STORAGE_KEY,
+  adventCurrentDay,
+  adventRoutineGlowDays,
+  adventSeasonYear,
+  daysUntilAdvent,
+  isAdventPreviewParam,
+  mergeAdventMaps,
+  mergeOpenedDays,
+  sanitizeAdventOpened,
+  type AdventOpenedMap,
+} from "@/lib/advent-logic";
+import { playSnowShimmer } from "@/lib/chimes";
 import { ProfileCard, SkinQuiz, TonightCard } from "./Smart";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
@@ -45,7 +59,29 @@ function App() {
   const [moodPick, setMoodPick] = useState<string | null>(null);
   const [quiz, setQuiz] = useState(false);
   const [party, setParty] = useState(0);
+  const [adventModal, setAdventModal] = useState<{ open: boolean; day: number | null }>({ open: false, day: null });
+  const [adventPreview, setAdventPreview] = useState<string | null>(null);
+  const [localAdvent, setLocalAdvent] = useState<AdventOpenedMap>({});
+  const [previewOpened, setPreviewOpened] = useState<number[]>([]);
+  const [dayStamp, setDayStamp] = useState(() => dateKey());
   const sky = useSky(xmas);
+  const onFirstSnowShake = useCallback(() => {
+    setToastMsg((prev) => prev ?? tr("❄️ Quả cầu tuyết đã xoay!", "❄️ Snowglobe swirled!"));
+  }, [tr]);
+  const snow = useSnowglobe(xmas, onFirstSnowShake);
+
+  useEffect(() => {
+    try {
+      setAdventPreview(new URLSearchParams(location.search).get("advent"));
+      const raw = localStorage.getItem(ADVENT_STORAGE_KEY);
+      if (raw) setLocalAdvent(sanitizeAdventOpened(JSON.parse(raw)));
+    } catch {}
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setDayStamp(dateKey());
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   /** Xong một routine: mèo nhảy cổ vũ + rung */
   const celebrate = useCallback(() => {
@@ -120,19 +156,84 @@ function App() {
 
   const go = (t: Tab) => { if (t !== tab) haptic(); setTab(t); setNavHidden(false); window.scrollTo({ top: 0 }); };
 
+  const now = useMemo(() => new Date(), [dayStamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seasonYear = adventSeasonYear(now);
+  const isPreviewMode = isAdventPreviewParam(adventPreview);
+  const currentAdventDay = adventCurrentDay(now, adventPreview);
+  const adventDaysLeft = daysUntilAdvent(now);
+  const mergedAdventMap = useMemo(
+    () => mergeAdventMaps(state?.settings.adventOpened, localAdvent),
+    [state?.settings.adventOpened, localAdvent],
+  );
+  const openedMapRef = useRef<AdventOpenedMap>({});
+  openedMapRef.current = mergedAdventMap;
+  const syncedOffline = useRef(false);
+
+  // Đồng bộ các ngày đã mở lúc offline lên Postgres khi tải xong state
+  useEffect(() => {
+    if (!state || isPreviewMode || syncedOffline.current) return;
+    const serverDays = state.settings.adventOpened?.[seasonYear] ?? [];
+    const mergedDays = mergedAdventMap[seasonYear] ?? [];
+    if (mergedDays.some((d) => !serverDays.includes(d))) {
+      syncedOffline.current = true;
+      fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adventOpened: mergedAdventMap }),
+      }).catch(() => { syncedOffline.current = false; });
+    }
+  }, [state, isPreviewMode, seasonYear, mergedAdventMap]);
+
+  const openedAdventDays = isPreviewMode ? previewOpened : (mergedAdventMap[seasonYear] ?? []);
+  const adventGlowDays = useMemo(
+    () => (state ? adventRoutineGlowDays(state, seasonYear) : new Set<number>()),
+    [state, seasonYear],
+  );
+  const openAdventDay = useCallback((day: number) => {
+    if (isPreviewMode) {
+      setPreviewOpened((prev) => mergeOpenedDays(prev, [day]));
+      return;
+    }
+    const nextMap = mergeAdventMaps(openedMapRef.current, { [seasonYear]: [day] });
+    openedMapRef.current = nextMap;
+    setLocalAdvent(nextMap);
+    try { localStorage.setItem(ADVENT_STORAGE_KEY, JSON.stringify(nextMap)); } catch {}
+    setState((prev) => (prev ? { ...prev, settings: { ...prev.settings, adventOpened: nextMap } } : prev));
+    fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adventOpened: nextMap }),
+    }).catch(() => {});
+  }, [isPreviewMode, seasonYear]);
+
   if (error && !state) return <div className="boot"><img src="/icons/icon-192.png" alt="" /><p>{tr("Không tải được dữ liệu", "Couldn't load your data")}: {error}</p></div>;
   if (!state) return <div className="boot"><img src="/icons/icon-192.png" alt="" className="pulse" /><p>{tr("Đang tải Niks…", "Loading Niks…")}</p></div>;
 
   return (
     <div className="app">
       {tab === "progress" ? (xmas ? <ChaletBackdrop /> : <div className="pbg" aria-hidden="true" />) : <SkyBackdrop phase={sky.phase} />}
-      {xmas && <GarlandCanopy />}
-      {xmas && <Snowfall />}
+      {xmas && <GarlandCanopy burst={snow.burst} />}
+      {xmas && <Snowfall burst={snow.burst} />}
       <main className="views">
         {tab === "today" && (
-          <TodayView state={state} mutate={mutate} openSettings={() => setSettings(true)} openQuiz={() => setQuiz(true)} party={!!party} toast={setToastMsg}
+          <TodayView
+            state={state}
+            mutate={mutate}
+            openSettings={() => setSettings(true)}
+            openQuiz={() => setQuiz(true)}
+            party={!!party}
+            toast={setToastMsg}
+            snowBurst={snow.burst}
+            onShakeSnow={snow.shake}
+            adventCurrentDay={currentAdventDay}
+            adventDaysLeft={adventDaysLeft}
+            openedAdventDays={openedAdventDays}
+            openAdvent={(day) => setAdventModal({ open: true, day: day ?? null })}
             startRoutine={(scope, section) => { setRoutineTarget({ scope, section, nonce: Date.now() }); go("routine"); }}
-            pickMood={(k) => { setMoodPick(k); go("mood"); }} goShelf={() => go("shelf")} goProgress={() => go("progress")} />
+            pickMood={(k) => { setMoodPick(k); go("mood"); }}
+            goShelf={() => go("shelf")}
+            goProgress={() => go("progress")}
+          />
         )}
         {tab === "routine" && <RoutineView state={state} setState={setState} mutate={mutate} target={routineTarget} toast={setToastMsg} celebrate={celebrate} />}
         {tab === "progress" && <ProgressView state={state} />}
@@ -157,6 +258,20 @@ function App() {
       <Sheet open={quiz} onClose={() => setQuiz(false)} title={tr("Hồ sơ da", "Skin profile")}>
         <SkinQuiz initial={state.settings.skinProfile} mutate={mutate} onDone={() => { setQuiz(false); setToastMsg(tr("Đã lưu hồ sơ da", "Skin profile saved")); }} />
       </Sheet>
+
+      {xmas && (
+        <AdventModal
+          open={adventModal.open}
+          initialDay={adventModal.day}
+          currentDay={currentAdventDay}
+          openedDays={openedAdventDays}
+          glowDays={adventGlowDays}
+          isPreview={isPreviewMode}
+          onOpenDay={openAdventDay}
+          onClose={() => setAdventModal({ open: false, day: null })}
+          toast={setToastMsg}
+        />
+      )}
 
       {!!party && (
         xmas ? <ChristmasParty seed={party} /> : (
@@ -183,9 +298,40 @@ function TabBtn({ on, label, icon, onClick }: { on: boolean; label: string; icon
 }
 
 /* ================= HÔM NAY ================= */
-function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startRoutine, pickMood, goShelf, goProgress }: {
-  state: State; mutate: Mutate; openSettings: () => void; openQuiz: () => void; party: boolean; toast: (m: string) => void;
-  startRoutine: (scope: Scope, section: string) => void; pickMood: (k: string) => void; goShelf: () => void; goProgress: () => void;
+function TodayView({
+  state,
+  mutate,
+  openSettings,
+  openQuiz,
+  party,
+  toast,
+  snowBurst,
+  onShakeSnow,
+  adventCurrentDay: curAdventDay,
+  adventDaysLeft,
+  openedAdventDays,
+  openAdvent,
+  startRoutine,
+  pickMood,
+  goShelf,
+  goProgress,
+}: {
+  state: State;
+  mutate: Mutate;
+  openSettings: () => void;
+  openQuiz: () => void;
+  party: boolean;
+  toast: (m: string) => void;
+  snowBurst: number;
+  onShakeSnow: () => void;
+  adventCurrentDay: number;
+  adventDaysLeft: number;
+  openedAdventDays: number[];
+  openAdvent: (day?: number) => void;
+  startRoutine: (scope: Scope, section: string) => void;
+  pickMood: (k: string) => void;
+  goShelf: () => void;
+  goProgress: () => void;
 }) {
   const { tr, L, lang } = useI18n();
   const { xmas, toggleSecret } = useTheme();
@@ -222,6 +368,9 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startR
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   const say = mascotSays({ hour: now.getHours(), streak, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party, festive: xmas });
   const [wiggle, setWiggle] = useState(0);
+  useEffect(() => {
+    if (xmas && snowBurst) setWiggle(snowBurst);
+  }, [xmas, snowBurst]);
 
   const expiring = state.products.filter((p) => p.status === "active" && paoInfo(p)?.soon);
   const wish = state.products.filter((p) => p.status === "wish");
@@ -237,6 +386,19 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startR
           <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
           <h1>Hi {USER_NAME}</h1>
         </div>
+        {xmas && (
+          <button
+            type="button"
+            className={`iconbtn xmas-snowbtn ${snowBurst ? "shaking" : ""}`}
+            aria-label={tr("Lắc quả cầu tuyết", "Shake snowglobe")}
+            onClick={onShakeSnow}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5L4.2 16.5" />
+              <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
+            </svg>
+          </button>
+        )}
         <button className="iconbtn" aria-label={tr("Cài đặt", "Settings")} onClick={openSettings}><G name="gear" size={20} /></button>
       </div>
 
@@ -270,6 +432,15 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startR
           </>
         )}
       </div>
+
+      {xmas && (
+        <AdventCard
+          currentDay={curAdventDay}
+          daysLeft={adventDaysLeft}
+          openedDays={openedAdventDays}
+          onOpen={openAdvent}
+        />
+      )}
 
       <TonightCard state={state} mutate={mutate} openRoutine={() => startRoutine("face", "pm")} />
 
@@ -405,4 +576,66 @@ function SkyBackdrop({ phase }: { phase: SkyPhase }) {
       </>}
     </div>
   );
+}
+
+/* ================= QUẢ CẦU TUYẾT (LẮC ĐIỆN THOẠI / CHẠM NÚT) ================= */
+function useSnowglobe(enabled: boolean, onFirstShake?: () => void) {
+  const [burst, setBurst] = useState(0);
+  const [motionGranted, setMotionGranted] = useState(() => {
+    if (typeof window === "undefined" || typeof DeviceMotionEvent === "undefined") return false;
+    return typeof (DeviceMotionEvent as any).requestPermission !== "function";
+  });
+  const lastAt = useRef(0);
+  const askedMotion = useRef(false);
+  const toasted = useRef(false);
+  const onShakeRef = useRef(onFirstShake);
+  onShakeRef.current = onFirstShake;
+
+  const fire = useCallback((showToast = false) => {
+    const nowMs = Date.now();
+    if (nowMs - lastAt.current < 900) return;
+    lastAt.current = nowMs;
+    haptic("medium");
+    playSnowShimmer();
+    setBurst(nowMs);
+    if (showToast && !toasted.current) {
+      toasted.current = true;
+      onShakeRef.current?.();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!burst) return;
+    const t = setTimeout(() => setBurst(0), 3500);
+    return () => clearTimeout(t);
+  }, [burst]);
+
+  useEffect(() => {
+    if (!enabled || !motionGranted || typeof window === "undefined") return;
+    const onMotion = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity;
+      if (!a || (a.x == null && a.y == null && a.z == null)) return;
+      const mag = Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0);
+      if (Math.abs(mag - 9.81) > 18 && Date.now() - lastAt.current > 4000) {
+        fire(true);
+      }
+    };
+    window.addEventListener("devicemotion", onMotion);
+    return () => window.removeEventListener("devicemotion", onMotion);
+  }, [enabled, motionGranted, fire]);
+
+  const shake = useCallback(() => {
+    if (!askedMotion.current && typeof DeviceMotionEvent !== "undefined") {
+      const req = (DeviceMotionEvent as any).requestPermission;
+      if (typeof req === "function") {
+        askedMotion.current = true;
+        req.call(DeviceMotionEvent)
+          .then((res: string) => { if (res === "granted") setMotionGranted(true); })
+          .catch(() => {});
+      }
+    }
+    fire(true);
+  }, [fire]);
+
+  return { burst, shake };
 }

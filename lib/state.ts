@@ -2,9 +2,10 @@ import { prisma } from "./prisma";
 import { thisMonday } from "./dates";
 import type { Scope } from "./defaults";
 import { legacySkinKey } from "./skin";
+import { sanitizeAdventOpened, type AdventOpenedMap } from "./advent-logic";
 
 export type AppState = {
-  settings: { cycleStart: string; skinProfile: any | null };
+  settings: { cycleStart: string; skinProfile: any | null; adventOpened: AdventOpenedMap };
   products: { id: string; scope: Scope; group: string; name: string; note: string; status: string; openedAt: string; paoMonths: number; ingredients: string }[];
   routines: Record<Scope, Record<"A" | "B", any[]>>;
   checks: Record<string, Record<string, boolean>>;
@@ -12,7 +13,7 @@ export type AppState = {
   skin: Record<string, { tags: string[]; note: string }>;
 };
 
-const DEFAULT_SETTINGS = { cycleStart: thisMonday(), skinProfile: null };
+const DEFAULT_SETTINGS = { cycleStart: thisMonday(), skinProfile: null, adventOpened: {} as AdventOpenedMap };
 
 export async function loadState(): Promise<AppState> {
   const [settingRows, products, days, skinLogs, checks, moods] = await Promise.all([
@@ -31,6 +32,7 @@ export async function loadState(): Promise<AppState> {
   for (const row of settingRows) {
     if (row.key === "cycleStart") settings.cycleStart = row.value;
     if (row.key === "skinProfile") { try { settings.skinProfile = JSON.parse(row.value); } catch {} }
+    if (row.key === "adventOpened") { try { settings.adventOpened = sanitizeAdventOpened(JSON.parse(row.value)); } catch {} }
   }
 
   const routines: any = { face: { A: [], B: [] }, hair: { A: [], B: [] }, body: { A: [], B: [] } };
