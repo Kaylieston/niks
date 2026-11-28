@@ -1198,6 +1198,40 @@ body[data-theme="xmas"] .toast {
   cursor: default;
 }
 
+/* ---------- Christmas Harmony for Guided Ritual Mode ---------- */
+body[data-theme="xmas"] .hero-ritual-btn {
+  background: rgba(255, 247, 230, .2);
+  color: #FFE699;
+  border: 1.2px solid rgba(242, 201, 125, .65);
+  box-shadow: 0 6px 14px -8px rgba(40, 8, 14, .55);
+}
+body[data-theme="xmas"] .ritual-launch {
+  background: linear-gradient(135deg, #214B3E 0%, #153128 100%);
+  color: #FFFBF4;
+  border: 1.2px solid rgba(242, 201, 125, .58);
+}
+body[data-theme="xmas"] .ritual-launch-time {
+  background: rgba(255, 230, 153, .18);
+  color: #FFE699;
+}
+.ritual-modal.is-xmas.tone-am {
+  background: linear-gradient(180deg, #FBF0DF 0%, #F8E5CE 52%, #F5E2CB 100%);
+  color: #2C2224;
+}
+.ritual-modal.is-xmas.tone-pm {
+  background: linear-gradient(180deg, #0D211B 0%, #17352B 52%, #10241E 100%);
+  color: #FFFBF4;
+}
+.ritual-modal.is-xmas.tone-am .rr-fill { stroke: #B82D40; }
+.ritual-modal.is-xmas.tone-pm .rr-fill { stroke: #FFE699; }
+.ritual-modal.is-xmas .ritual-ring-btn.is-done .rr-fill { stroke: #6EC08F; }
+.ritual-modal.is-xmas.tone-am .rdot-btn.active { background: #B82D40; }
+.ritual-modal.is-xmas.tone-pm .rdot-btn.active { background: #FFE699; }
+.ritual-modal.is-xmas.tone-am .ritual-next { background: #B82D40; color: #FFFBF4; }
+.ritual-modal.is-xmas.tone-pm .ritual-next { background: linear-gradient(180deg, #FFE699, #E5B55C); color: #2C1E1B; }
+.ritual-modal.is-xmas .ritual-next.is-ready { background: #2A6653; color: #FFFBF4; }
+.ritual-modal.is-xmas.tone-pm .ritual-next.is-ready { background: #FFE699; color: #153128; }
+
 /* ---------- Reduced Motion Safety ---------- */
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none !important; }

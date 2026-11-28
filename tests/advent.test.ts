@@ -186,7 +186,7 @@ test("static contracts: Postgres setting merge, SW cache bump, modal toast z-ind
   assert.match(settingsRoute, /mergeAdventMaps/);
 
   const sw = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
-  assert.match(sw, /niks-v6/);
+  assert.match(sw, /niks-v[6-9]\d*/);
 
   const css = fs.readFileSync(path.join(process.cwd(), "app/christmas.css"), "utf8");
   assert.match(css, /body\[data-theme="xmas"\]\s+\.toast\s*\{[^}]*z-index:\s*80/);

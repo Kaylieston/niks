@@ -40,7 +40,7 @@ const USER_NAME = "Kaylie";
 
 type Tab = "today" | "routine" | "progress" | "shelf" | "mood";
 const TABS: Tab[] = ["today", "routine", "progress", "shelf", "mood"];
-export type RoutineTarget = { scope: Scope; section: string; nonce: number };
+export type RoutineTarget = { scope: Scope; section: string; nonce: number; ritual?: boolean };
 
 export default function NiksApp() {
   return <LangProvider><ThemeProvider><App /></ThemeProvider></LangProvider>;
@@ -229,13 +229,13 @@ function App() {
             adventDaysLeft={adventDaysLeft}
             openedAdventDays={openedAdventDays}
             openAdvent={(day) => setAdventModal({ open: true, day: day ?? null })}
-            startRoutine={(scope, section) => { setRoutineTarget({ scope, section, nonce: Date.now() }); go("routine"); }}
+            startRoutine={(scope, section, ritual) => { setRoutineTarget({ scope, section, nonce: Date.now(), ritual }); go("routine"); }}
             pickMood={(k) => { setMoodPick(k); go("mood"); }}
             goShelf={() => go("shelf")}
             goProgress={() => go("progress")}
           />
         )}
-        {tab === "routine" && <RoutineView state={state} setState={setState} mutate={mutate} target={routineTarget} toast={setToastMsg} celebrate={celebrate} />}
+        {tab === "routine" && <RoutineView state={state} setState={setState} mutate={mutate} target={routineTarget} clearTarget={() => setRoutineTarget(null)} toast={setToastMsg} celebrate={celebrate} />}
         {tab === "progress" && <ProgressView state={state} />}
         {tab === "shelf" && <ShelfView state={state} mutate={mutate} toast={setToastMsg} />}
         {tab === "mood" && <MoodView state={state} mutate={mutate} preselect={moodPick} clearPreselect={() => setMoodPick(null)} toast={setToastMsg} goProgress={() => go("progress")} />}
@@ -328,7 +328,7 @@ function TodayView({
   adventDaysLeft: number;
   openedAdventDays: number[];
   openAdvent: (day?: number) => void;
-  startRoutine: (scope: Scope, section: string) => void;
+  startRoutine: (scope: Scope, section: string, ritual?: boolean) => void;
   pickMood: (k: string) => void;
   goShelf: () => void;
   goProgress: () => void;
@@ -420,9 +420,22 @@ function TodayView({
         <span className="chip glass">{L.week[wk]} · {faceDay?.focus || tr("Ngày thường", "Regular day")}</span>
         <h2>{tod === "am" ? tr("Routine buổi sáng", "Morning routine") : tr("Routine buổi tối", "Evening routine")}</h2>
         <p>{heroTotal ? tr(`${heroTotal} bước · đã xong ${heroDone}`, `${heroTotal} steps · ${heroDone} done`) : tr("Hôm nay không có bước nào.", "Nothing planned today.")}</p>
-        <button className="pill" onClick={() => startRoutine("face", tod)}>
-          {heroDone && heroDone < heroTotal ? tr("Làm tiếp", "Continue") : tr("Bắt đầu", "Start")} <G name="arrow" size={16} width={2.5} />
-        </button>
+        <div className="hero-actions">
+          <button className="pill" onClick={() => startRoutine("face", tod)}>
+            {heroDone && heroDone < heroTotal ? tr("Làm tiếp", "Continue") : tr("Bắt đầu", "Start")} <G name="arrow" size={16} width={2.5} />
+          </button>
+          {heroTotal > 0 && (
+            <button
+              type="button"
+              className="hero-ritual-btn"
+              aria-label={tr("Bắt đầu nghi thức hướng dẫn", "Start guided ritual")}
+              title={tr("Nghi thức hướng dẫn", "Guided ritual")}
+              onClick={() => startRoutine("face", tod, true)}
+            >
+              ✨
+            </button>
+          )}
+        </div>
         {xmas ? (
           <HeroChristmasArt value={heroTotal ? heroDone / heroTotal : 0} />
         ) : (

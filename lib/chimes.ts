@@ -124,3 +124,26 @@ export function playSnowShimmer(): void {
     playCelestaTone(ctx, hz, i * 0.055, 0.055, 0.9);
   });
 }
+
+/** Mở khoá AudioContext ngay trong thao tác chạm của người dùng (để chuông hẹn giờ kêu được trên iOS Safari) */
+export function primeAudio(): void {
+  if (!getSoundEnabled()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const buf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {}
+}
+
+/** Chuông hai nốt dịu nhẹ báo hết giờ một bước trong Chế độ Nghi thức (E5 – B5) */
+export function playRitualBell(): void {
+  if (!getSoundEnabled()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  playCelestaTone(ctx, 659.25, 0, 0.085, 1.3);
+  playCelestaTone(ctx, 987.77, 0.16, 0.075, 1.5);
+}
