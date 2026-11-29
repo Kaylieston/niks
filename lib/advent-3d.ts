@@ -2,10 +2,11 @@
  * Toạ độ xoắn ốc 3D thuần cho 25 món trang trí trên cây thông Three.js (để kiểm thử đơn vị độc lập không cần WebGL).
  * Ngày 1..24 xoắn đều 360° quanh các tán thông phía ngoài cùng; Ngày 25 là Ngôi Sao Bê-lem toả sáng ngay đỉnh cây.
  */
-import { ADVENT_DAYS } from "./advent";
+import { ADVENT_DAYS, type OrnamentKey } from "./advent";
 
 export type Ornament3DSlot = {
   day: number;
+  ornament: OrnamentKey;
   x: number;
   y: number;
   z: number;
@@ -51,6 +52,7 @@ export function advent3DPositions(): Ornament3DSlot[] {
     const shape: Ornament3DSlot["shape"] = i % 6 === 0 ? "diamond" : "sphere";
     slots.push({
       day: dayObj.day,
+      ornament: dayObj.ornament,
       x,
       y,
       z,
@@ -63,6 +65,7 @@ export function advent3DPositions(): Ornament3DSlot[] {
   // Ngày 25: Ngôi Sao Bê-lem toả sáng ngay đỉnh cây
   slots.push({
     day: 25,
+    ornament: "bethlehem",
     x: 0,
     y: 1.76,
     z: 0,

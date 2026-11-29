@@ -80,8 +80,13 @@ test("static contracts: SW cache niks-v8, dynamic three import, pine occlusion r
   assert.match(tree3d, /forceContextLoss/);
   assert.match(tree3d, /PMREMGenerator/);
   assert.match(tree3d, /PCFSoftShadowMap/);
-  assert.match(tree3d, /makeOrnamentTexture/);
+  assert.match(tree3d, /createOrnamentFactory/);
   assert.match(tree3d, /makePineBarkNormalTexture/);
+
+  const orn3d = fs.readFileSync(path.join(process.cwd(), "lib/ornament-3d.ts"), "utf8");
+  for (const k of ["candle", "star", "dove", "angel", "wreath", "lantern", "bell", "manger", "heart", "crown", "snowflake", "pine", "scroll", "cocoa", "olive", "shepherd", "music", "chalet", "moonstar", "ribbon", "gift", "catstar", "gingerbread", "evecandle", "bethlehem"]) {
+    assert.match(orn3d, new RegExp(`case "${k}":`), `3D figurine exists for ${k}`);
+  }
 
   const css = fs.readFileSync(path.join(process.cwd(), "app/christmas.css"), "utf8");
   const rmIdx = css.indexOf("@media (prefers-reduced-motion: reduce)");

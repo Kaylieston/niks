@@ -9,6 +9,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { advent3DPositions, treeRadiusAtY } from "@/lib/advent-3d";
 import { isDayUnlocked } from "@/lib/advent-logic";
+import { ADVENT_LETTERS } from "@/lib/advent-letters";
+import { createOrnamentFactory } from "@/lib/ornament-3d";
 import { useI18n } from "@/lib/i18n";
 
 export function AdventTree3D({
@@ -163,63 +165,6 @@ export function AdventTree3D({
             }
           }
           return track(new THREE.CanvasTexture(c));
-        };
-
-        // Texture hoa văn vàng kim + số ngày vẽ TRỰC TIẾP lên bề mặt quả châu thuỷ tinh (không phải nhãn dán nổi rời)
-        const makeOrnamentTexture = (day: number, hexColor: number, mode: "opened" | "ready") => {
-          const c = document.createElement("canvas");
-          c.width = 256;
-          c.height = 128;
-          const g = c.getContext("2d");
-          if (g) {
-            const baseHex = mode === "ready" ? "#C92A3E" : `#${hexColor.toString(16).padStart(6, "0")}`;
-            const grad = g.createLinearGradient(0, 0, 0, 128);
-            grad.addColorStop(0, "#FFF4D2");
-            grad.addColorStop(0.16, baseHex);
-            grad.addColorStop(0.84, baseHex);
-            grad.addColorStop(1, "#2A1219");
-            g.fillStyle = grad;
-            g.fillRect(0, 0, 256, 128);
-
-            // 2 dải hoa văn vàng kim chạy quanh xích đạo quả châu
-            g.strokeStyle = "rgba(255, 232, 156, 0.85)";
-            g.lineWidth = 3;
-            g.beginPath();
-            g.moveTo(0, 34);
-            g.lineTo(256, 34);
-            g.moveTo(0, 94);
-            g.lineTo(256, 94);
-            g.stroke();
-
-            // Chấm sao vàng lấp lánh chạy quanh dải giữa
-            g.fillStyle = "#FFE699";
-            for (let x = 16; x < 256; x += 32) {
-              g.beginPath();
-              g.arc(x, 26, 2.2, 0, Math.PI * 2);
-              g.arc(x, 102, 2.2, 0, Math.PI * 2);
-              g.fill();
-            }
-
-            // Vẽ huy hiệu số ngày thanh lịch ngay hai mặt đối diện (u=0.25 & u=0.75) để xoay góc nào cũng thấy sắc nét!
-            for (const cx of [64, 192]) {
-              g.beginPath();
-              g.arc(cx, 64, 24, 0, Math.PI * 2);
-              g.fillStyle = mode === "ready" ? "rgba(255, 230, 153, 0.96)" : "rgba(255, 251, 242, 0.93)";
-              g.fill();
-              g.lineWidth = 2.6;
-              g.strokeStyle = "#E5B55C";
-              g.stroke();
-
-              g.fillStyle = mode === "ready" ? "#7E1725" : "#2D1F22";
-              g.font = "800 26px Quicksand, -apple-system, BlinkMacSystemFont, sans-serif";
-              g.textAlign = "center";
-              g.textBaseline = "middle";
-              g.fillText(String(day), cx, 65.5);
-            }
-          }
-          const tex = track(new THREE.CanvasTexture(c));
-          tex.colorSpace = THREE.SRGBColorSpace;
-          return tex;
         };
 
         // Texture sọc chéo đỏ-trắng cho kẹo gậy
@@ -617,59 +562,23 @@ export function AdventTree3D({
           fairySprites.push({ sprite: sp, phase: i * 0.52, base });
         }
 
-        /* ===== 25 QUẢ CHÂU MÙA VỌNG TÂM ĐIỂM (SỐ NGÀY VẼ TRỰC TIẾP TRÊN MẶT THUỶ TINH + HÀO QUANG ẤM) ===== */
-        const makeStarGeo = (points: number, outerR: number, innerR: number, depth: number) => {
-          const shape = new THREE.Shape();
-          for (let i = 0; i < points * 2; i++) {
-            const rad = i % 2 === 0 ? outerR : innerR;
-            const ang = (i * Math.PI) / points - Math.PI / 2;
-            const sx = Math.cos(ang) * rad;
-            const sy = Math.sin(ang) * rad;
-            if (i === 0) shape.moveTo(sx, sy);
-            else shape.lineTo(sx, sy);
-          }
-          shape.closePath();
-          const geo = new THREE.ExtrudeGeometry(shape, {
-            depth,
-            bevelEnabled: true,
-            bevelThickness: depth * 0.32,
-            bevelSize: depth * 0.22,
-            bevelSegments: 2,
-          });
-          geo.center();
-          return track(geo);
-        };
-
-        const bigStarGeo = makeStarGeo(5, 0.3, 0.125, 0.055);
-        const sphereOrnGeo = track(new THREE.SphereGeometry(0.142, 28, 22));
-        const diamondOrnGeo = track(new THREE.OctahedronGeometry(0.15, 0));
-        const capGeo = track(new THREE.CylinderGeometry(0.042, 0.046, 0.056, 12));
-        const capRingGeo = track(new THREE.TorusGeometry(0.032, 0.008, 8, 16));
-        const capGoldMat = track(new THREE.MeshStandardMaterial({
-          color: 0xffe494,
-          emissive: 0x8c6216,
-          emissiveIntensity: 0.5,
-          metalness: 0.94,
-          roughness: 0.14,
-        }));
+        /* ===== 25 MÓN TRANG TRÍ MÙA VỌNG 3D MINI (BẢN 3D CỦA 25 BIỂU TƯỢNG 2D TRONG HỘP QUÀ) ===== */
+        const factory = createOrnamentFactory(THREE, track);
         const hitGeo = track(new THREE.SphereGeometry(0.25, 10, 8));
         const hitMat = track(new THREE.MeshBasicMaterial({ visible: false }));
-        const lockedCrystalGeo = track(new THREE.OctahedronGeometry(0.075, 0));
+        const lockedCrystalGeo = track(new THREE.OctahedronGeometry(0.068, 0));
 
         const slots = advent3DPositions();
         const hitMeshes: InstanceType<typeof THREE.Mesh>[] = [];
         type SlotNode = {
           day: number;
           group: InstanceType<typeof THREE.Group>;
-          ornMesh: InstanceType<typeof THREE.Mesh>;
-          ornMat: InstanceType<typeof THREE.MeshPhysicalMaterial>;
-          readyMesh?: InstanceType<typeof THREE.Mesh>;
-          capMesh?: InstanceType<typeof THREE.Mesh>;
+          ornGroup: InstanceType<typeof THREE.Group>;
+          readyGroup?: InstanceType<typeof THREE.Group>;
           lockedMesh: InstanceType<typeof THREE.Mesh>;
           glowSprite: InstanceType<typeof THREE.Sprite>;
           beaconHalo: InstanceType<typeof THREE.Sprite>;
           isTopper: boolean;
-          baseEmissive: number;
         };
         const slotNodes: SlotNode[] = [];
 
@@ -697,55 +606,21 @@ export function AdventTree3D({
           group.add(hit);
           hitMeshes.push(hit);
 
-          // Xoay quả châu sao cho mặt in số ngày hướng thẳng ra phía ngoài tán cây!
+          // Xoay mô hình 3D mini hướng mặt đẹp ra ngoài tán cây!
           const faceAngle = Math.atan2(s.x, s.z);
 
-          const openedTex = !isTopper ? makeOrnamentTexture(s.day, s.color, "opened") : null;
-          const ornGeo = isTopper ? bigStarGeo : s.shape === "diamond" ? diamondOrnGeo : sphereOrnGeo;
-          const baseEmissive = isTopper ? 0.95 : 0.42;
-          const ornMat = track(new THREE.MeshPhysicalMaterial({
-            color: openedTex ? 0xffffff : s.color,
-            map: openedTex,
-            emissive: s.emissive,
-            emissiveIntensity: baseEmissive,
-            roughness: 0.1,
-            metalness: isTopper ? 0.88 : 0.3,
-            clearcoat: 1.0,
-            clearcoatRoughness: 0.06,
-            envMapIntensity: 1.45,
-          }));
-          const ornMesh = new THREE.Mesh(ornGeo, ornMat);
-          if (!isTopper) ornMesh.rotation.y = faceAngle;
-          group.add(ornMesh);
-
-          let readyMesh: InstanceType<typeof THREE.Mesh> | undefined;
-          let capMesh: InstanceType<typeof THREE.Mesh> | undefined;
-
+          const ornGroup = factory.buildOrnament(s.ornament);
           if (!isTopper) {
-            const readyTex = makeOrnamentTexture(s.day, 0xd62839, "ready");
-            readyMesh = new THREE.Mesh(
-              sphereOrnGeo,
-              track(new THREE.MeshPhysicalMaterial({
-                color: 0xffffff,
-                map: readyTex,
-                emissive: 0x9c1b2c,
-                emissiveIntensity: 0.58,
-                roughness: 0.12,
-                metalness: 0.25,
-                clearcoat: 1.0,
-                clearcoatRoughness: 0.06,
-                envMapIntensity: 1.5,
-              })),
-            );
-            readyMesh.rotation.y = faceAngle;
-            group.add(readyMesh);
+            ornGroup.rotation.y = faceAngle;
+            ornGroup.scale.setScalar(1.08);
+          }
+          group.add(ornGroup);
 
-            capMesh = new THREE.Mesh(capGeo, capGoldMat);
-            capMesh.position.y = 0.145;
-            const ring = new THREE.Mesh(capRingGeo, capGoldMat);
-            ring.position.y = 0.042;
-            capMesh.add(ring);
-            group.add(capMesh);
+          let readyGroup: InstanceType<typeof THREE.Group> | undefined;
+          if (!isTopper) {
+            readyGroup = factory.buildReadyGift(!!ADVENT_LETTERS[s.day]);
+            readyGroup.rotation.y = faceAngle;
+            group.add(readyGroup);
           }
 
           const lockedMesh = new THREE.Mesh(
@@ -755,7 +630,7 @@ export function AdventTree3D({
               emissive: 0x3a6e5e,
               emissiveIntensity: 0.35,
               transparent: true,
-              opacity: 0.65,
+              opacity: 0.58,
               roughness: 0.22,
               metalness: 0.55,
             })),
@@ -768,10 +643,10 @@ export function AdventTree3D({
               blending: THREE.AdditiveBlending,
               transparent: true,
               depthWrite: false,
-              opacity: 0.85,
+              opacity: 0.82,
             })),
           );
-          glowSprite.scale.set(isTopper ? 1.15 : 0.6, isTopper ? 1.15 : 0.6, 1);
+          glowSprite.scale.set(isTopper ? 1.15 : 0.62, isTopper ? 1.15 : 0.62, 1);
           group.add(glowSprite);
 
           const beaconHalo = new THREE.Sprite(
@@ -780,24 +655,21 @@ export function AdventTree3D({
               blending: THREE.AdditiveBlending,
               transparent: true,
               depthWrite: false,
-              opacity: 0.82,
+              opacity: 0.85,
             })),
           );
-          beaconHalo.scale.set(isTopper ? 0.85 : 0.58, isTopper ? 0.85 : 0.58, 1);
+          beaconHalo.scale.set(isTopper ? 0.85 : 0.62, isTopper ? 0.85 : 0.62, 1);
           group.add(beaconHalo);
 
           slotNodes.push({
             day: s.day,
             group,
-            ornMesh,
-            ornMat,
-            readyMesh,
-            capMesh,
+            ornGroup,
+            readyGroup,
             lockedMesh,
             glowSprite,
             beaconHalo,
             isTopper,
-            baseEmissive,
           });
         }
 
@@ -812,22 +684,20 @@ export function AdventTree3D({
             const unlocked = isDayUnlocked(n.day, curDay);
             const hasRoutineGlow = isOpen && glows.has(n.day);
 
-            n.ornMesh.visible = isOpen || n.isTopper;
+            n.ornGroup.visible = isOpen || n.isTopper;
             if (n.isTopper) {
-              n.ornMat.emissiveIntensity = isOpen ? 1.25 : unlocked ? 0.58 : 0.22;
-              n.ornMat.opacity = isOpen ? 1 : unlocked ? 0.9 : 0.52;
-              n.ornMat.transparent = !isOpen;
+              n.ornGroup.scale.setScalar(isOpen ? 1.05 : unlocked ? 0.92 : 0.75);
             }
-            if (n.readyMesh) n.readyMesh.visible = !isOpen && unlocked;
-            if (n.capMesh) n.capMesh.visible = isOpen || unlocked;
+            if (n.readyGroup) n.readyGroup.visible = !isOpen && unlocked;
             n.beaconHalo.visible = !isOpen && unlocked;
             n.lockedMesh.visible = !isOpen && !unlocked && !n.isTopper;
 
+            // Ánh hào quang vàng làm 25 món trang trí 3D tách biệt rõ khỏi tán lá nền
             n.glowSprite.visible = isOpen;
             if (isOpen && !n.isTopper) {
-              const gScale = hasRoutineGlow ? 0.72 : 0.48;
+              const gScale = hasRoutineGlow ? 0.76 : 0.52;
               n.glowSprite.scale.set(gScale, gScale, 1);
-              (n.glowSprite.material as InstanceType<typeof THREE.SpriteMaterial>).opacity = hasRoutineGlow ? 0.94 : 0.54;
+              (n.glowSprite.material as InstanceType<typeof THREE.SpriteMaterial>).opacity = hasRoutineGlow ? 0.94 : 0.56;
             }
           }
         };
@@ -1052,16 +922,17 @@ export function AdventTree3D({
             n.group.scale.setScalar(curS);
 
             if (n.isTopper) {
-              n.ornMesh.rotation.y = tSec * 0.9;
+              n.ornGroup.rotation.y = tSec * 0.9;
               const sPulse = 1 + 0.1 * Math.sin(tSec * 2.6);
               starCrossHalo.scale.set(1.75 * sPulse, 1.75 * sPulse, 1);
             } else {
+              if (n.readyGroup?.visible) {
+                // Hộp quà 3D sẵn sàng mở nhún nhẹ mời chạm bóc quà
+                n.readyGroup.position.y = Math.sin(tSec * 3.0 + n.day) * 0.018;
+              }
               if (n.beaconHalo.visible) {
                 const bPulse = 0.84 + 0.3 * Math.sin(tSec * 3.2 + n.day);
-                n.beaconHalo.scale.set(0.58 * bPulse, 0.58 * bPulse, 1);
-              }
-              if (n.ornMesh.visible) {
-                n.ornMat.emissiveIntensity = isHovered ? n.baseEmissive + 0.5 : n.baseEmissive;
+                n.beaconHalo.scale.set(0.62 * bPulse, 0.62 * bPulse, 1);
               }
             }
           }
@@ -1152,7 +1023,7 @@ export function AdventTree3D({
         {!ready && <div className="advent-3d-loading">{tr("Đang thắp đèn cây thông 3D…", "Lighting your 3D tree…")}</div>}
       </div>
       <div className="advent-3d-hint" aria-hidden="true">
-        {tr("✦ Vuốt ngang để xoay 360° · Chạm quả châu đánh số 1–25 để mở ✦", "✦ Drag to spin 360° · Tap numbered ornaments 1–25 to open ✦")}
+        {tr("✦ Vuốt ngang để xoay 360° · Chạm quà & món trang trí để mở ✦", "✦ Drag to spin 360° · Tap gifts & ornaments to open ✦")}
       </div>
       {footer}
     </div>
