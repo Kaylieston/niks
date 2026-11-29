@@ -42,8 +42,8 @@ export function advent3DPositions(): Ornament3DSlot[] {
   for (let i = 0; i < 24; i++) {
     const dayObj = ADVENT_DAYS[i];
     const progress = i / 23; // 0 (dưới) -> 1 (gần đỉnh)
-    const y = -1.2 + progress * 2.46; // -1.20 -> +1.26
-    const r = treeRadiusAtY(y) + 0.13;
+    const y = -1.16 + progress * 2.42; // -1.16 -> +1.26
+    const r = treeRadiusAtY(y) + 0.19; // Nhô nổi bật phía trước tán lá thông để 25 quả châu Mùa Vọng luôn là tâm điểm
     const angle = i * GOLDEN_ANGLE;
     const x = Math.cos(angle) * r;
     const z = Math.sin(angle) * r;
