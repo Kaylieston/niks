@@ -80,8 +80,8 @@ test("static contracts: SW cache niks-v8, dynamic three import, pine occlusion r
   assert.match(tree3d, /forceContextLoss/);
   assert.match(tree3d, /PMREMGenerator/);
   assert.match(tree3d, /PCFSoftShadowMap/);
-  assert.match(tree3d, /makeDayBadgeTexture/);
-  assert.match(tree3d, /makePineFrondTextures/);
+  assert.match(tree3d, /makeOrnamentTexture/);
+  assert.match(tree3d, /makePineBarkNormalTexture/);
 
   const css = fs.readFileSync(path.join(process.cwd(), "app/christmas.css"), "utf8");
   const rmIdx = css.indexOf("@media (prefers-reduced-motion: reduce)");
