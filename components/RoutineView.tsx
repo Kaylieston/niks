@@ -1,5 +1,7 @@
 "use client";
 
+import { saveFocus, saveSection, copyWeek } from "./state-actions";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { GROUPS, GROUP_ICON, SECTION_META, type Scope } from "@/lib/defaults";
 import { useI18n } from "@/lib/i18n";
@@ -7,10 +9,12 @@ import { useTheme } from "@/lib/theme";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
 import type { Mutate, Product, State, Step } from "@/lib/types";
 import { G, ProductArt, productLook } from "./art";
-import { Sheet, api } from "./ui";
+import { Sheet } from "./ui";
 import { SkinCheck } from "./Skin";
 import { ClashNotes } from "./Smart";
 import { ChristmasVillageArt, GiftFinishIcon, HolidayCatAvatar } from "./Christmas";
+import { RitualMode } from "./RitualMode";
+import { estimateRitualMinutes } from "@/lib/ritual";
 import { haptic } from "@/lib/haptics";
 import { clashWith, ingName } from "@/lib/ingredients";
 import type { RoutineTarget } from "./NiksApp";
@@ -20,8 +24,8 @@ const SCOPES: Scope[] = ["face", "hair", "body"];
 const RINSE = new Set(["micellar", "cleanser", "exfoliant", "water", "mask"]);
 const PLAY_MS = 2800;
 
-export default function RoutineView({ state, setState, mutate, target, toast, celebrate }: {
-  state: State; setState: (s: State) => void; mutate: Mutate; target: RoutineTarget | null; toast: (m: string) => void; celebrate: () => void;
+export default function RoutineView({ state, writeCheck, mutate, target, clearTarget, toast, celebrate }: {
+  state: State; writeCheck: (date: string, scope: Scope, section: string, pid: string, done: boolean, previous: boolean) => void; mutate: Mutate; target: RoutineTarget | null; clearTarget: () => void; toast: (m: string) => void; celebrate: () => void;
 }) {
   const { tr, L } = useI18n();
   const today = new Date();
@@ -33,6 +37,7 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
   const [nonce, setNonce] = useState(0);
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<"steps" | "flow">("flow");
+  const [ritualOpen, setRitualOpen] = useState(false);
   const pending = useRef<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const follow = useRef(false);
@@ -40,7 +45,9 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
   useEffect(() => {
     if (!target) return;
     setScope(target.scope); setSection(target.section); setDate(dateKey()); setStep(0); setEditing(false);
-  }, [target]);
+    if (target.ritual) { setPlaying(false); setRitualOpen(true); }
+    clearTarget();
+  }, [target, clearTarget]);
 
   const d = parseKey(date);
   const wk = weekOf(d, state.settings.cycleStart);
@@ -62,16 +69,16 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
 
   const isDone = (pid: string) => !!state.checks[date]?.[`${scope}:${secKey}:${pid}`];
   const setDone = (pid: string, done: boolean) => {
-    const checks = { ...state.checks, [date]: { ...(state.checks[date] ?? {}) } };
-    if (done) checks[date][`${scope}:${secKey}:${pid}`] = true;
-    else delete checks[date][`${scope}:${secKey}:${pid}`];
-    setState({ ...state, checks });
-    const allDone = done && steps.length > 0 && steps.every((s) => checks[date][`${scope}:${secKey}:${s.p}`]);
+    const checkKey = `${scope}:${secKey}:${pid}`;
+    const prevDone = !!state.checks[date]?.[checkKey];
+    const projected = { ...(state.checks[date] ?? {}) };
+    if (done) projected[checkKey] = true;
+    else delete projected[checkKey];
+    writeCheck(date, scope, secKey, pid, done, prevDone);
+
+    const allDone = done && steps.length > 0 && steps.every((s) => projected[`${scope}:${secKey}:${s.p}`]);
     if (allDone) celebrate(); else haptic(done ? "medium" : "light");
-    fetch("/api/checks", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date, scope, sectionKey: secKey, productId: pid, done }),
-    }).catch(() => {});
+
   };
 
   const show = (i: number) => { follow.current = true; setStep(i); setNonce((n) => n + 1); };
@@ -163,7 +170,8 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
         steps.length === 0
           ? <div className="card empty">{tr(`Không có bước nào cho ${secTitle.toLowerCase()} ngày này. Bấm ✎ để thêm.`, `Nothing planned for ${secTitle.toLowerCase()} on this day. Tap ✎ to add steps.`)}</div>
           : <Journey tone={SECTION_META[scope][secKey]?.tone ?? "am"} title={secTitle} steps={steps} byId={byId}
-              isDone={isDone} setDone={setDone} onOpen={(i) => pickFromFlow(secKey, i)} />
+              isDone={isDone} setDone={setDone} onOpen={(i) => pickFromFlow(secKey, i)}
+              onStartRitual={() => { haptic("medium"); setRitualOpen(true); }} />
       ) : steps.length === 0 ? (
         <div className="card empty">{tr(`Không có bước nào cho ${secTitle.toLowerCase()} ngày này. Bấm ✎ để thêm.`, `Nothing planned for ${secTitle.toLowerCase()} on this day. Tap ✎ to add steps.`)}</div>
       ) : (
@@ -236,20 +244,33 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
       {scope === "face" && <ClashNotes products={steps.map((s) => byId[s.p]).filter(Boolean)} am={secKey === "am"} />}
 
       <SkinCheck state={state} mutate={mutate} date={date} toast={toast} />
+
+      <RitualMode
+        open={ritualOpen && steps.length > 0}
+        title={secTitle}
+        tone={SECTION_META[scope][secKey]?.tone ?? "am"}
+        steps={steps}
+        byId={byId}
+        isDone={isDone}
+        setDone={setDone}
+        onClose={() => setRitualOpen(false)}
+      />
     </section>
   );
 }
 
 /* ================= HÀNH TRÌNH (tick từng sản phẩm) ================= */
-function Journey({ tone, title, steps, byId, isDone, setDone, onOpen }: {
+function Journey({ tone, title, steps, byId, isDone, setDone, onOpen, onStartRitual }: {
   tone: "am" | "pm"; title: string; steps: Step[]; byId: Record<string, Product>;
   isDone: (pid: string) => boolean; setDone: (pid: string, done: boolean) => void; onOpen: (i: number) => void;
+  onStartRitual: () => void;
 }) {
   const { tr, L } = useI18n();
   const { xmas } = useTheme();
   const done = steps.filter((s) => isDone(s.p)).length;
   const left = steps.length - done;
   const pct = steps.length ? done / steps.length : 0;
+  const mins = useMemo(() => estimateRitualMinutes(steps, byId, tone), [steps, byId, tone]);
   return (
     <>
       <div className={`scene ${tone}`}>
@@ -287,6 +308,13 @@ function Journey({ tone, title, steps, byId, isDone, setDone, onOpen }: {
           ? tr(`Còn ${left} bước để mở hộp quà ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left to unwrap ${title.toLowerCase()}!`)
           : tr(`Còn ${left} bước cho ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left for ${title.toLowerCase()}!`)}
       </div>
+
+      {steps.length > 0 && (
+        <button type="button" className="ritual-launch" onClick={onStartRitual}>
+          <span>✨ {done > 0 && left > 0 ? tr("Tiếp tục nghi thức hướng dẫn", "Continue guided ritual") : tr("Bắt đầu nghi thức hướng dẫn", "Start guided ritual")}</span>
+          <span className="ritual-launch-time">~{mins} {tr("phút", "min")}</span>
+        </button>
+      )}
 
       <ol className="jlist">
         {steps.map((s, i) => {
@@ -397,7 +425,7 @@ function ScheduleEditor({ scope, setScope, initialWeek, initialDay, state, mutat
   const byId = Object.fromEntries(state.products.map((p) => [p.id, p]));
 
   const putSection = (secIdx: number, steps: Step[]) =>
-    mutate(tr("lịch", "routine"), () => api("/api/routine/section", "PUT", { scope, week, dayIndex: day, key: current.sections[secIdx].key, steps }));
+    mutate(tr("lịch", "routine"), () => saveSection({ scope, week, dayIndex: day, key: current.sections[secIdx].key, steps }));
   const move = (secIdx: number, from: number, to: number) => {
     const steps = [...current.sections[secIdx].steps];
     if (from === to || to < 0 || to >= steps.length) return;
@@ -430,7 +458,7 @@ function ScheduleEditor({ scope, setScope, initialWeek, initialDay, state, mutat
         <button className="iconbtn" aria-label={tr("Sửa trọng tâm", "Edit focus")} onClick={() => {
           const focus = prompt(tr("Trọng tâm của ngày:", "Focus of the day:"), current.focus);
           if (focus === null) return;
-          mutate(tr("lịch", "routine"), () => api("/api/routine/day", "PATCH", { scope, week, dayIndex: day, focus }));
+          mutate(tr("lịch", "routine"), () => saveFocus({ scope, week, dayIndex: day, focus }));
         }}><G name="edit" size={18} /></button>
       </div>
 
@@ -485,7 +513,7 @@ function ScheduleEditor({ scope, setScope, initialWeek, initialDay, state, mutat
 
       <button className="pill soft" onClick={() => {
         if (!confirm(tr(`Chép toàn bộ lịch ${L.week[week]} đè lên tuần còn lại?`, `Copy the whole ${L.week[week]} schedule over the other week?`))) return;
-        mutate(tr("lịch", "routine"), () => api("/api/routine/copy", "POST", { scope, from: week, to: week === "A" ? "B" : "A" }));
+        mutate(tr("lịch", "routine"), () => copyWeek({ scope, from: week, to: week === "A" ? "B" : "A" }));
       }}>⧉ {tr("Chép lịch sang tuần còn lại", "Copy to the other week")}</button>
 
       <Sheet open={picker !== null} onClose={() => setPicker(null)} title={tr("Thêm sản phẩm vào lịch", "Add a product to the routine")}>

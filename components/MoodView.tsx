@@ -1,5 +1,7 @@
 "use client";
 
+import { saveMood, deleteLog } from "./state-actions";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { dateKey, parseKey } from "@/lib/dates";
 import { dayStat, daysBetween, streak as calcStreak } from "@/lib/habits";
@@ -7,14 +9,14 @@ import { useI18n } from "@/lib/i18n";
 import { MOODS, MOOD_BY_KEY, moodName } from "@/lib/moods";
 import type { Mutate, State } from "@/lib/types";
 import { G, MoodBlob } from "./art";
-import { Ring, api } from "./ui";
+import { Ring } from "./ui";
 import { SkinStats } from "./Skin";
 
 type Range = "week" | "month" | "all";
 const OTHER = "#E6DCC8";
 
-export default function MoodView({ state, mutate, preselect, clearPreselect, toast, goProgress }: {
-  state: State; mutate: Mutate; preselect: string | null; clearPreselect: () => void; toast: (m: string) => void; goProgress: () => void;
+export default function MoodView({ state, loadOlder, mutate, preselect, clearPreselect, toast, goProgress }: {
+  loadOlder: (until?: string) => Promise<boolean>; state: State; mutate: Mutate; preselect: string | null; clearPreselect: () => void; toast: (m: string) => void; goProgress: () => void;
 }) {
   const { tr, lang } = useI18n();
   const [date, setDate] = useState(dateKey());
@@ -33,9 +35,16 @@ export default function MoodView({ state, mutate, preselect, clearPreselect, toa
     setPick(e?.mood ?? null); setNote(e?.note ?? "");
   }, [date, state.moods]);
 
+  const selection = useRef(0);
+  async function selectHistory(until: string | undefined, select: () => void) {
+    const request = ++selection.current;
+    if (await loadOlder(until) && request === selection.current) select();
+  }
+  const selectDate = (value: string) => { void selectHistory(value, () => setDate(value)); };
+
   const save = () => {
     if (!pick) { toast(tr("Chọn một cảm xúc trước nhé", "Pick a mood first")); return; }
-    mutate(tr("cảm xúc", "mood"), () => api("/api/mood", "PUT", { date, mood: pick, note }))
+    mutate(tr("cảm xúc", "mood"), () => saveMood({ date, mood: pick, note }))
       .then((ok) => ok && toast(`${tr("Đã lưu", "Saved")}: ${moodName(pick, lang)}`));
   };
 
@@ -47,7 +56,7 @@ export default function MoodView({ state, mutate, preselect, clearPreselect, toa
       <div className="top">
         <div className="grow"><div className="sub">{isToday ? tr("Hôm nay", "Today") : `${d.getDate()}/${d.getMonth() + 1}`}</div><h1>{tr("Cảm xúc", "Mood")}</h1></div>
         <label className="iconbtn date-btn" aria-label={tr("Chọn ngày", "Pick a date")}>
-          <input type="date" value={date} max={dateKey()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <input type="date" value={date} max={dateKey()} onChange={(e) => e.target.value && selectDate(e.target.value)} />
           <span>{d.getDate()}/{d.getMonth() + 1}</span>
         </label>
       </div>
@@ -68,14 +77,14 @@ export default function MoodView({ state, mutate, preselect, clearPreselect, toa
         <div className="row-btns">
           <button className="pill wide" onClick={save}>{existing ? tr("Cập nhật", "Update") : tr("Lưu cảm xúc", "Save mood")}</button>
           {existing && (
-            <button className="pill soft" onClick={() => mutate(tr("cảm xúc", "mood"), () => api(`/api/mood?date=${date}`, "DELETE"))
+            <button className="pill soft" onClick={() => mutate(tr("cảm xúc", "mood"), () => deleteLog("mood", date))
               .then((ok) => { if (ok) { setPick(null); setNote(""); toast(tr("Đã xoá", "Deleted")); } })}>{tr("Xoá", "Delete")}</button>
           )}
         </div>
       </div>
 
-      <MoodStats moods={state.moods} range={range} setRange={setRange} />
-      <MoodCalendar moods={state.moods} month={month} setMonth={setMonth} onPick={setDate} selected={date} />
+      <MoodStats moods={state.moods} range={range} setRange={(r) => selectHistory(r === "all" ? undefined : dateKey(), () => setRange(r))} />
+      <MoodCalendar moods={state.moods} month={month} setMonth={(m) => selectHistory(dateKey(m), () => setMonth(m))} onPick={selectDate} selected={date} />
 
       <div className="section-head">
         <h2>{tr("Thói quen & làn da", "Habits & skin")}</h2>

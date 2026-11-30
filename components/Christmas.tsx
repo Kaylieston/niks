@@ -1,10 +1,14 @@
 "use client";
-/** Bộ hình minh hoạ Giáng sinh "Cozy Storybook Christmas": vòng thông đèn nháy, tuyết rơi, quả châu tiến độ, làng tuyết & rừng thông 28 ngày. */
-import React from "react";
+/** Bộ hình minh hoạ Giáng sinh "Cozy Storybook Christmas": vòng thông đèn nháy (hộp nhạc Silent Night), tuyết rơi + quả cầu tuyết, quả châu tiến độ, làng tuyết tương tác & rừng thông 28 ngày. */
+import React, { useEffect, useRef, useState } from "react";
+import { haptic } from "@/lib/haptics";
+import { nextMelodyIndex, playSilentNightNote } from "@/lib/chimes";
+import { useI18n } from "@/lib/i18n";
 import { Cat } from "./Mascot";
 
-/** Vòng thông xanh & dây đèn nháy ấm áp ở đỉnh màn hình (nằm hoàn toàn dưới thanh trạng thái iPhone) */
-export function GarlandCanopy() {
+/** Vòng thông xanh & dây đèn nháy ấm áp ở đỉnh màn hình (chạm từng bóng đèn sẽ đung đưa & vang nốt Silent Night) */
+export function GarlandCanopy({ burst = 0 }: { burst?: number }) {
+  const { tr } = useI18n();
   const bulbs: { x: number; y: number; tone: "amber" | "ruby"; delay: string; dur: string }[] = [
     { x: 42, y: 34, tone: "amber", delay: "0s", dur: "3.6s" },
     { x: 102, y: 31, tone: "ruby", delay: "0.9s", dur: "4.4s" },
@@ -13,9 +17,33 @@ export function GarlandCanopy() {
     { x: 288, y: 31, tone: "ruby", delay: "1.3s", dur: "4.1s" },
     { x: 348, y: 34, tone: "amber", delay: "2.1s", dur: "3.5s" },
   ];
+  const [swayAt, setSwayAt] = useState<Record<number, number>>({});
+  const noteIdx = useRef(0);
+  const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    const map = timers.current;
+    return () => { Object.values(map).forEach(clearTimeout); };
+  }, []);
+
+  const tapBulb = (i: number) => {
+    haptic("light");
+    playSilentNightNote(noteIdx.current);
+    noteIdx.current = nextMelodyIndex(noteIdx.current);
+    setSwayAt((prev) => ({ ...prev, [i]: Date.now() }));
+    if (timers.current[i]) clearTimeout(timers.current[i]);
+    timers.current[i] = setTimeout(() => {
+      setSwayAt((prev) => {
+        const next = { ...prev };
+        delete next[i];
+        return next;
+      });
+    }, 950);
+  };
+
   return (
-    <div className="xmas-garland" aria-hidden="true">
-      <svg viewBox="0 0 390 66" preserveAspectRatio="none">
+    <div className={`xmas-garland ${burst ? "is-burst" : ""}`}>
+      <svg viewBox="0 0 390 66" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <radialGradient id="xg-amb" cx="50%" cy="50%" r="50%">
             <stop offset="0" stopColor="#FFE699" stopOpacity=".95" />
@@ -42,17 +70,31 @@ export function GarlandCanopy() {
         <circle cx="314" cy="23" r="3" fill="#D43548" /><circle cx="308" cy="25" r="2.4" fill="#E85364" />
         <path d="M-4 22Q52 44 126 26Q195 42 264 26Q338 44 394 22" stroke="#6E522B" strokeWidth="1.3" fill="none" opacity=".7" />
         {bulbs.map((b, i) => (
-          <g key={i} className="xmas-bulb" style={{ ["--d" as any]: b.delay, ["--dur" as any]: b.dur }}>
+          <g
+            key={swayAt[i] ? `${i}-${swayAt[i]}` : i}
+            className={`xmas-bulb ${swayAt[i] ? "sway" : ""}`}
+            style={{ ["--d" as any]: b.delay, ["--dur" as any]: b.dur }}
+          >
             <circle className="xmas-halo" cx={b.x} cy={b.y} r={b.tone === "amber" ? 20 : 17} fill={b.tone === "amber" ? "url(#xg-amb)" : "url(#xg-rub)"} />
             <circle cx={b.x} cy={b.y} r={b.tone === "amber" ? 4.2 : 3.8} fill={b.tone === "amber" ? "#FFF4C2" : "#FF8796"} />
           </g>
         ))}
       </svg>
+      {bulbs.map((b, i) => (
+        <button
+          key={i}
+          type="button"
+          className="xmas-bulb-hit"
+          style={{ left: `${(b.x / 390) * 100}%` }}
+          aria-label={tr(`Chạm bóng đèn nhạc ${i + 1}`, `Chime bulb ${i + 1}`)}
+          onClick={() => tapBulb(i)}
+        />
+      ))}
     </div>
   );
 }
 
-/** Tuyết rơi 2 lớp chiều sâu + bụi sao vàng nhẹ nhàng (GPU transform/opacity) */
+/** Tuyết rơi 2 lớp chiều sâu + bụi sao vàng nhẹ nhàng + đợt xoáy tuyết khi lắc quả cầu tuyết */
 const FLAKES = Array.from({ length: 26 }, (_, i) => ({
   left: `${(i * 37 + 7) % 98}%`,
   size: i % 5 === 0 ? 7 : i % 3 === 0 ? 5 : 3.5,
@@ -62,23 +104,53 @@ const FLAKES = Array.from({ length: 26 }, (_, i) => ({
   kind: i % 6 === 0 ? "star" : i % 3 === 0 ? "far" : "near",
 }));
 
-export function Snowfall() {
+const FLURRY = Array.from({ length: 24 }, (_, i) => ({
+  left: `${(i * 41 + 4) % 96}%`,
+  top: `${(i * 23 + 6) % 72}%`,
+  size: i % 4 === 0 ? 9 : i % 2 === 0 ? 6 : 4.5,
+  dx: `${(i % 2 === 0 ? 1 : -1) * (42 + (i % 5) * 18)}px`,
+  dy: `${120 + (i % 4) * 55}px`,
+  delay: `${(i % 8) * 0.08}s`,
+  kind: i % 3 === 0 ? "star" : "snow",
+}));
+
+export function Snowfall({ burst = 0 }: { burst?: number }) {
   return (
-    <div className="xmas-snow" aria-hidden="true">
-      {FLAKES.map((f, i) => (
-        <i
-          key={i}
-          className={`flake f-${f.kind}`}
-          style={{
-            left: f.left,
-            ["--sz" as any]: `${f.size}px`,
-            ["--dur" as any]: f.dur,
-            ["--del" as any]: f.delay,
-            ["--dx" as any]: f.drift,
-          }}
-        />
-      ))}
-    </div>
+    <>
+      <div className="xmas-snow" aria-hidden="true">
+        {FLAKES.map((f, i) => (
+          <i
+            key={i}
+            className={`flake f-${f.kind}`}
+            style={{
+              left: f.left,
+              ["--sz" as any]: `${f.size}px`,
+              ["--dur" as any]: f.dur,
+              ["--del" as any]: f.delay,
+              ["--dx" as any]: f.drift,
+            }}
+          />
+        ))}
+      </div>
+      {burst > 0 && (
+        <div className="xmas-flurry" key={burst} aria-hidden="true">
+          {FLURRY.map((f, i) => (
+            <i
+              key={i}
+              className={`flurry-flake ff-${f.kind}`}
+              style={{
+                left: f.left,
+                top: f.top,
+                ["--sz" as any]: `${f.size}px`,
+                ["--fdx" as any]: f.dx,
+                ["--fdy" as any]: f.dy,
+                ["--fdel" as any]: f.delay,
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -192,11 +264,22 @@ export function GiftRibbon({ color }: { color: "pine" | "berry" }) {
   );
 }
 
-/** Làng Giáng sinh phủ tuyết cho Hành trình Lịch trình: nhà ấm đèn vàng, khói ống khói bay lên, cây thông giữa làng */
+/** Làng Giáng sinh phủ tuyết cho Hành trình Lịch trình: nhà ấm đèn vàng, chạm ngôi nhà để thổi thêm khói ống khói & sáng đèn */
 export function ChristmasVillageArt({ tone }: { tone: "am" | "pm" }) {
+  const { tr } = useI18n();
   const am = tone === "am";
+  const [cabinBurst, setCabinBurst] = useState(0);
+  useEffect(() => {
+    if (!cabinBurst) return;
+    const t = setTimeout(() => setCabinBurst(0), 2200);
+    return () => clearTimeout(t);
+  }, [cabinBurst]);
+  const tapCabin = () => {
+    haptic("light");
+    setCabinBurst(Date.now());
+  };
   return (
-    <svg className="scene-art xmas-village" viewBox="0 0 354 196" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg className={`scene-art xmas-village ${cabinBurst ? "cabin-burst" : ""}`} viewBox="0 0 354 196" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id={`xv-sky-${tone}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={am ? "#2D5B53" : "#142B26"} />
@@ -230,19 +313,35 @@ export function ChristmasVillageArt({ tone }: { tone: "am" | "pm" }) {
       {/* Đồi tuyết */}
       <ellipse cx="86" cy="196" rx="176" ry="78" fill="#FBF4E8" />
       <ellipse cx="290" cy="200" rx="164" ry="80" fill="#EFE4D2" />
-      {/* Ngôi nhà nhỏ sáng đèn + khói bay */}
-      <circle className="xmas-win-glow" cx="80" cy="100" r="34" fill="url(#xv-win)" />
-      <rect x="64" y="64" width="9" height="18" rx="2" fill="#7D4A3A" />
-      <circle className="xmas-smoke s1" cx="70" cy="54" r="4.5" fill="#FFFBF4" />
-      <circle className="xmas-smoke s2" cx="75" cy="44" r="5.5" fill="#FFFBF4" />
-      <circle className="xmas-smoke s3" cx="81" cy="35" r="4" fill="#FFFBF4" />
-      <rect x="52" y="80" width="54" height="36" rx="4" fill="#9E3440" />
-      <polygon points="44,82 79,56 114,82" fill="#FFFBF4" />
-      <polygon points="48,82 79,60 110,82" fill="#245646" />
-      <rect className="xmas-win-glow" x="60" y="90" width="13" height="13" rx="2" fill="#FFE28A" />
-      <rect className="xmas-win-glow" x="85" y="90" width="13" height="13" rx="2" fill="#FFE28A" />
-      <line x1="66.5" y1="90" x2="66.5" y2="103" stroke="#7D4A3A" strokeWidth="1.3" />
-      <line x1="60" y1="96.5" x2="73" y2="96.5" stroke="#7D4A3A" strokeWidth="1.3" />
+      {/* Ngôi nhà nhỏ sáng đèn + khói bay (chạm để thổi thêm khói ấm) */}
+      <g
+        className="cabin-hit"
+        role="button"
+        tabIndex={0}
+        aria-label={tr("Ngôi nhà tuyết ấm áp", "Cozy winter cabin")}
+        onClick={tapCabin}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tapCabin(); } }}
+      >
+        <circle className="xmas-win-glow" cx="80" cy="100" r={cabinBurst ? 44 : 34} fill="url(#xv-win)" />
+        <rect x="64" y="64" width="9" height="18" rx="2" fill="#7D4A3A" />
+        <circle className="xmas-smoke s1" cx="70" cy="54" r="4.5" fill="#FFFBF4" />
+        <circle className="xmas-smoke s2" cx="75" cy="44" r="5.5" fill="#FFFBF4" />
+        <circle className="xmas-smoke s3" cx="81" cy="35" r="4" fill="#FFFBF4" />
+        {!!cabinBurst && (
+          <g key={cabinBurst} className="cabin-puff">
+            <circle cx="69" cy="55" r="6" fill="#FFFBF4" />
+            <circle cx="77" cy="45" r="7.5" fill="#FFE699" />
+            <circle cx="85" cy="34" r="5.5" fill="#FFFBF4" />
+          </g>
+        )}
+        <rect x="52" y="80" width="54" height="36" rx="4" fill="#9E3440" />
+        <polygon points="44,82 79,56 114,82" fill="#FFFBF4" />
+        <polygon points="48,82 79,60 110,82" fill="#245646" />
+        <rect className="xmas-win-glow" x="60" y="90" width="13" height="13" rx="2" fill="#FFE28A" />
+        <rect className="xmas-win-glow" x="85" y="90" width="13" height="13" rx="2" fill="#FFE28A" />
+        <line x1="66.5" y1="90" x2="66.5" y2="103" stroke="#7D4A3A" strokeWidth="1.3" />
+        <line x1="60" y1="96.5" x2="73" y2="96.5" stroke="#7D4A3A" strokeWidth="1.3" />
+      </g>
       {/* Cây thông lớn giữa làng */}
       <circle cx="192" cy="78" r="44" fill="url(#xv-glow)" />
       <polygon points="192,40 156,118 228,118" fill="#1B4437" />

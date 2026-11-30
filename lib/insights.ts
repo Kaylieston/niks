@@ -24,7 +24,7 @@ const BAD_TAGS: { key: string; vi: string; en: string }[] = [
 ];
 const STARTABLE: IngKey[] = ["niacinamide", "retinoid", "aha", "bha", "azelaic", "vitc", "bpo", "soothing"];
 const pct = (x: number) => Math.round(x * 100);
-const ingVi = (k: IngKey) => ING_BY_KEY[k].vi.toLowerCase().replace("retinoid", "retinoid");
+const ingVi = (k: IngKey) => ING_BY_KEY[k].vi.toLowerCase();
 const ingEn = (k: IngKey) => (k === "vitc" || k === "aha" || k === "bha" ? ING_BY_KEY[k].en : ING_BY_KEY[k].en.toLowerCase());
 
 export function insights(state: State, today = new Date()): { list: Insight[]; logged: number; need: number } {
@@ -137,7 +137,9 @@ export function insights(state: State, today = new Date()): { list: Insight[]; l
   return { list: out.sort((a, b) => b.strength - a.strength).slice(0, 4), logged: skinDays.length, need };
 }
 
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 function fmt(k: string, lang: "vi" | "en") {
   const d = parseKey(k);
-  return lang === "en" ? `${d.getDate()}/${d.getMonth() + 1}` : `${d.getDate()}/${d.getMonth() + 1}`;
+  return lang === "en" ? `${EN_MONTHS[d.getMonth()]} ${d.getDate()}` : `${d.getDate()}/${d.getMonth() + 1}`;
 }

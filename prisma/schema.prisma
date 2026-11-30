@@ -7,6 +7,101 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/* ================= BETTER AUTH ================= */
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String    @default("user") // "admin" | "user"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  invitesCreated    Invite[]           @relation("InvitesCreated")
+  inviteUsed        Invite?            @relation("InviteUsed")
+  products          Product[]
+  routineDays       RoutineDay[]
+  checks            Check[]
+  moodEntries       MoodEntry[]
+  skinLogs          SkinLog[]
+  settings          Setting[]
+  journalEntries    JournalEntry[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+/// Mã mời dùng một lần (invite-only sign-up)
+model Invite {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  /// Khoá theo email cụ thể (chữ thường), rỗng = ai có mã cũng dùng được
+  email       String?
+  note        String    @default("")
+  createdById String
+  createdBy   User      @relation("InvitesCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  usedById    String?   @unique
+  usedBy      User?     @relation("InviteUsed", fields: [usedById], references: [id], onDelete: SetNull)
+  usedAt      DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  @@index([createdById])
+}
+
+/* ================= NIKS DOMAIN ================= */
+
 enum Scope {
   face
   hair
@@ -21,29 +116,33 @@ enum ProductStatus {
 }
 
 model Product {
-  id        String        @id @default(cuid())
-  scope     Scope
-  group     String
-  name      String
-  note      String        @default("")
-  status    ProductStatus @default(active)
-  order     Int           @default(0)
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope       Scope
+  group       String
+  name        String
+  note        String        @default("")
+  status      ProductStatus @default(active)
+  order       Int           @default(0)
   /// Ngày mở nắp (YYYY-MM-DD), rỗng nếu chưa ghi
-  openedAt  String        @default("")
+  openedAt    String        @default("")
   /// Hạn dùng sau khi mở (tháng), 0 = không theo dõi
-  paoMonths Int           @default(0)
+  paoMonths   Int           @default(0)
   /// Hoạt chất chính, cách nhau bằng dấu phẩy (xem lib/ingredients.ts). Rỗng = tự nhận từ tên / ghi chú, "none" = không có
-  ingredients String      @default("")
-  createdAt DateTime      @default(now())
-  steps     Step[]
-  checks    Check[]
+  ingredients String        @default("")
+  createdAt   DateTime      @default(now())
+  steps       Step[]
+  checks      Check[]
 
-  @@index([scope, status])
+  @@index([userId, scope, status])
 }
 
-/// Một ngày trong lịch, theo scope và tuần A/B của chu kỳ 2 tuần
+/// Một ngày trong lịch, theo user, scope và tuần A/B của chu kỳ 2 tuần
 model RoutineDay {
   id       String    @id @default(cuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   scope    Scope
   week     String // "A" | "B"
   dayIndex Int // 0 = Thứ Hai ... 6 = Chủ Nhật
@@ -52,7 +151,7 @@ model RoutineDay {
   focus    String    @default("")
   sections Section[]
 
-  @@unique([scope, week, dayIndex])
+  @@unique([userId, scope, week, dayIndex])
 }
 
 /// Buổi trong ngày: am | pm | day
@@ -82,6 +181,8 @@ model Step {
 /// Tick hoàn thành từng bước theo ngày thực tế
 model Check {
   id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   date       String // YYYY-MM-DD theo giờ địa phương
   scope      Scope
   sectionKey String
@@ -89,46 +190,64 @@ model Check {
   productId  String
   createdAt  DateTime @default(now())
 
-  @@unique([date, scope, sectionKey, productId])
-  @@index([date])
+  @@unique([userId, date, scope, sectionKey, productId])
+  @@index([userId, date])
 }
 
 /// Nhật ký da kiểu cũ (thang 1–5) — không còn dùng trên giao diện, giữ lại để không mất dữ liệu
 model JournalEntry {
-  date      String   @id // YYYY-MM-DD
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD
   acne      Int      @default(1)
   dark      Int      @default(1)
   dry       Int      @default(1)
   sting     Int      @default(1)
   note      String   @default("")
   updatedAt DateTime @updatedAt
+
+  @@id([userId, date])
 }
 
-/// Cảm xúc trong ngày — 1 bản ghi mỗi ngày
+/// Cảm xúc trong ngày — 1 bản ghi mỗi ngày / người dùng
 model MoodEntry {
-  date      String   @id // YYYY-MM-DD
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD
   mood      String // khoá cảm xúc, xem lib/moods.ts
   skin      String   @default("") // các nhãn tình trạng da, cách nhau bằng dấu phẩy
   note      String   @default("")
   updatedAt DateTime @updatedAt
+
+  @@id([userId, date])
 }
 
-/// Tình trạng da trong ngày — 1 bản ghi mỗi ngày, ghi ở tab Lịch trình
+/// Tình trạng da trong ngày — 1 bản ghi mỗi ngày / người dùng, ghi ở tab Lịch trình
 model SkinLog {
-  date      String   @id // YYYY-MM-DD
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD
   tags      String   @default("") // khoá tình trạng da, cách nhau bằng dấu phẩy, xem lib/skin.ts
   note      String   @default("")
   updatedAt DateTime @updatedAt
+
+  @@id([userId, date])
 }
 
 model Setting {
-  key   String @id
-  value String
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key    String
+  value  String
+
+  @@id([userId, key])
 }
 
 /// Đăng ký nhắc nhở cũ — tính năng nhắc nhở đã bỏ, giữ bảng để không mất dữ liệu
 model PushSubscription {
   endpoint  String   @id
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   p256dh    String
   auth      String
   label     String   @default("")

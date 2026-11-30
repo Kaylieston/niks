@@ -1,12 +1,13 @@
 "use client";
 
+import { saveSkin, deleteLog } from "./state-actions";
+
 import React, { useEffect, useMemo, useState } from "react";
 import { dateKey, parseKey } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
 import { SKIN, SKIN_BY_KEY } from "@/lib/skin";
 import type { Mutate, State } from "@/lib/types";
 import { SkinFace } from "./art";
-import { api } from "./ui";
 
 /** "Da hôm nay thế nào?" — chọn tình trạng da + ghi chú nhỏ cho một ngày */
 export function SkinCheck({ state, mutate, date, toast }: { state: State; mutate: Mutate; date: string; toast: (m: string) => void }) {
@@ -20,7 +21,7 @@ export function SkinCheck({ state, mutate, date, toast }: { state: State; mutate
   const d = parseKey(date);
   const isToday = date === dateKey();
   const save = () => mutate(tr("tình trạng da", "skin log"), () =>
-    tags.length || note.trim() ? api("/api/skin", "PUT", { date, tags, note: note.trim() }) : api(`/api/skin?date=${date}`, "DELETE"))
+    tags.length || note.trim() ? saveSkin({ date, tags, note: note.trim() }) : deleteLog("skin", date))
     .then((ok) => ok && toast(tr("Đã lưu tình trạng da", "Skin log saved")));
 
   return (

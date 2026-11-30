@@ -7,7 +7,7 @@ import { haptic } from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { insights } from "@/lib/insights";
-import { addPhoto, deletePhoto, listPhotos, type Photo } from "@/lib/photos";
+import { addPhoto, deletePhoto, listPhotos, migrateLegacyPhotos, type Photo } from "@/lib/photos";
 import { SKIN_BY_KEY } from "@/lib/skin";
 import type { State } from "@/lib/types";
 import { ChristmasTreeSvg } from "./Christmas";
@@ -15,9 +15,10 @@ import { ChristmasTreeSvg } from "./Christmas";
 /* ================= ẢNH TIẾN TRIỂN ================= */
 type Shown = Photo & { url: string };
 
-export function ProgressPhotos() {
+export function ProgressPhotos({ userId, canMigrateLegacyPhotos }: { userId: string; canMigrateLegacyPhotos: boolean }) {
   const { tr } = useI18n();
   const [photos, setPhotos] = useState<Shown[] | null>(null);
+  const photosRef = useRef<Shown[] | null>(null);
   const [before, setBefore] = useState<string | null>(null);
   const [after, setAfter] = useState<string | null>(null);
   const [slot, setSlot] = useState<"before" | "after">("after");
@@ -29,23 +30,34 @@ export function ProgressPhotos() {
 
   const load = async () => {
     try {
-      const list = await listPhotos();
-      setPhotos((old) => { old?.forEach((p) => URL.revokeObjectURL(p.url)); return list.map((p) => ({ ...p, url: URL.createObjectURL(p.blob) })); });
+      const list = await listPhotos(userId);
+      setPhotos((old) => {
+        old?.forEach((p) => URL.revokeObjectURL(p.url));
+        const next = list.map((p) => ({ ...p, url: URL.createObjectURL(p.blob) }));
+        photosRef.current = next;
+        return next;
+      });
       if (list.length) {
         setBefore((b) => (b && list.some((p) => p.id === b) ? b : list[0].id));
         setAfter((a) => (a && list.some((p) => p.id === a) ? a : list[list.length - 1].id));
       }
     } catch { setErr(tr("Trình duyệt này không lưu được ảnh.", "This browser can't store photos.")); setPhotos([]); }
   };
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => photos?.forEach((p) => URL.revokeObjectURL(p.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    async function initialize() {
+      if (canMigrateLegacyPhotos) await migrateLegacyPhotos(userId);
+      await load();
+    }
+    initialize().catch(() => setErr(tr("Không thể mở kho ảnh.", "Couldn't open photo storage.")));
+  }, [userId, canMigrateLegacyPhotos]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => photosRef.current?.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     try {
-      const p = await addPhoto(f, dateKey());
+      const p = await addPhoto(f, dateKey(), userId);
       haptic("success");
       setAfter(p.id);
       await load();
@@ -118,7 +130,7 @@ export function ProgressPhotos() {
                 </button>
                 {editing && <button className="ph-del" aria-label={tr("Xoá ảnh", "Delete photo")} onClick={async () => {
                   if (!confirm(tr("Xoá ảnh này khỏi máy?", "Delete this photo from this device?"))) return;
-                  await deletePhoto(p.id); haptic("warn"); load();
+                  await deletePhoto(p.id, userId); haptic("warn"); load();
                 }}>×</button>}
               </div>
             ))}

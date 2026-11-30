@@ -1,12 +1,14 @@
 "use client";
 
+import { saveProduct, deleteProduct } from "./state-actions";
+
 import React, { useEffect, useMemo, useState } from "react";
 import { GROUPS, STATUS_KEYS, type ProductStatus, type Scope } from "@/lib/defaults";
 import { useI18n } from "@/lib/i18n";
 import { parseKey } from "@/lib/dates";
 import type { Mutate, Product, State } from "@/lib/types";
 import { G, ProductArt, productLook } from "./art";
-import { Sheet, api } from "./ui";
+import { Sheet } from "./ui";
 import { IngredientPicker } from "./Smart";
 import { ING_BY_KEY, ingName, ingredientsOf } from "@/lib/ingredients";
 
@@ -148,7 +150,7 @@ function ProductDetail({ p, uses, mutate, onEdit, onDeleted }: {
         <div className="chips wrap">
           {STATUS_KEYS.map((k) => (
             <button key={k} aria-pressed={p.status === k}
-              onClick={() => mutate(tr("tủ đồ", "shelf"), () => api(`/api/products/${p.id}`, "PATCH", { status: k }))}>{L.status[k]}</button>
+              onClick={() => mutate(tr("tủ đồ", "shelf"), () => saveProduct({ status: k }, p.id))}>{L.status[k]}</button>
           ))}
         </div>
       </div>
@@ -168,7 +170,7 @@ function ProductDetail({ p, uses, mutate, onEdit, onDeleted }: {
       <div className="row-btns">
         <button className="pill" onClick={onEdit}>{tr("Sửa", "Edit")}</button>
         {confirmDel ? (
-          <button className="pill danger" onClick={() => mutate(tr("tủ đồ", "shelf"), () => api(`/api/products/${p.id}`, "DELETE")).then((ok) => ok && onDeleted())}>
+          <button className="pill danger" onClick={() => mutate(tr("tủ đồ", "shelf"), () => deleteProduct(p.id)).then((ok) => ok && onDeleted())}>
             {uses ? tr(`Xoá và gỡ khỏi ${uses} bước`, `Delete and remove from ${uses} steps`) : tr("Chắc chắn xoá", "Yes, delete")}
           </button>
         ) : (
@@ -195,7 +197,7 @@ function ProductForm({ initial, mutate, onSaved }: { initial: Partial<Product>; 
       openedAt: wish ? "" : f.openedAt ?? "", paoMonths: wish ? 0 : f.paoMonths ?? 0,
       ingredients: scope === "face" ? f.ingredients ?? "" : "",
     };
-    mutate(tr("tủ đồ", "shelf"), () => f.id ? api(`/api/products/${f.id}`, "PATCH", body) : api("/api/products", "POST", body))
+    mutate(tr("tủ đồ", "shelf"), () => saveProduct(body, f.id))
       .then((ok) => ok && onSaved(!f.id));
   };
   return (

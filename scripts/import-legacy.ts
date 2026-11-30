@@ -1,26 +1,40 @@
 /**
- * Nạp file routine-backup.json (xuất từ bản HTML cũ) vào database.
- * Dùng: npx tsx scripts/import-legacy.ts ./routine-backup.json
+ * Nạp file routine-backup.json (xuất từ bản HTML cũ) vào database cho một người dùng cụ thể.
+ * Dùng: IMPORT_USER_EMAIL="kaylie@example.com" npx tsx scripts/import-legacy.ts ./routine-backup.json
  */
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
+import { normalizeEmail } from "../lib/invites";
 
 const prisma = new PrismaClient();
 const file = process.argv[2];
 if (!file) { console.error("Thiếu đường dẫn tới file JSON"); process.exit(1); }
 
 async function main() {
+  const rawEmail = process.env.IMPORT_USER_EMAIL;
+  const user = rawEmail
+    ? await prisma.user.findUnique({ where: { email: normalizeEmail(rawEmail) } })
+    : await prisma.user.findFirst({ where: { role: "admin" }, orderBy: { createdAt: "asc" } });
+  if (!user) {
+    console.error("✖ Không tìm thấy tài khoản đích. Đặt IMPORT_USER_EMAIL hoặc tạo tài khoản admin trước.");
+    process.exit(1);
+  }
+  const userId = user.id;
   const legacy = JSON.parse(readFileSync(file, "utf8"));
 
   await prisma.$transaction([
-    prisma.check.deleteMany(), prisma.step.deleteMany(), prisma.section.deleteMany(),
-    prisma.routineDay.deleteMany(), prisma.product.deleteMany(), prisma.journalEntry.deleteMany(),
+    prisma.check.deleteMany({ where: { userId } }),
+    prisma.step.deleteMany({ where: { section: { day: { userId } } } }),
+    prisma.section.deleteMany({ where: { day: { userId } } }),
+    prisma.routineDay.deleteMany({ where: { userId } }),
+    prisma.product.deleteMany({ where: { userId } }),
+    prisma.journalEntry.deleteMany({ where: { userId } }),
   ]);
 
   const idByLegacy: Record<string, string> = {};
   for (const [i, p] of legacy.products.entries()) {
     const created = await prisma.product.create({
-      data: { scope: p.scope, group: p.group, name: p.name, note: p.note ?? "", status: p.status ?? "active", order: i },
+      data: { userId, scope: p.scope, group: p.group, name: p.name, note: p.note ?? "", status: p.status ?? "active", order: i },
     });
     idByLegacy[p.id] = created.id;
   }
@@ -30,7 +44,7 @@ async function main() {
       for (const [dayIndex, day] of legacy.routines[scope][week].entries()) {
         await prisma.routineDay.create({
           data: {
-            scope, week, dayIndex, short: day.short, full: day.full, focus: day.focus ?? "",
+            userId, scope, week, dayIndex, short: day.short, full: day.full, focus: day.focus ?? "",
             sections: {
               create: day.sections.map((sec: any, si: number) => ({
                 key: sec.key, order: si,
@@ -49,7 +63,7 @@ async function main() {
 
   for (const [date, e] of Object.entries<any>(legacy.journal ?? {})) {
     await prisma.journalEntry.create({
-      data: { date, acne: e.acne ?? 1, dark: e.dark ?? 1, dry: e.dry ?? 1, sting: e.sting ?? 1, note: e.note ?? "" },
+      data: { userId, date, acne: e.acne ?? 1, dark: e.dark ?? 1, dry: e.dry ?? 1, sting: e.sting ?? 1, note: e.note ?? "" },
     });
   }
 
@@ -58,15 +72,19 @@ async function main() {
       const [scope, sectionKey, legacyPid] = key.split(":");
       const productId = idByLegacy[legacyPid];
       if (!productId) continue;
-      await prisma.check.create({ data: { date, scope: scope as any, sectionKey, productId } }).catch(() => null);
+      await prisma.check.create({ data: { userId, date, scope: scope as any, sectionKey, productId } }).catch(() => null);
     }
   }
 
   for (const [key, value] of Object.entries<any>(legacy.settings ?? {})) {
-    await prisma.setting.upsert({ where: { key }, create: { key, value: String(value) }, update: { value: String(value) } });
+    await prisma.setting.upsert({
+      where: { userId_key: { userId, key } },
+      create: { userId, key, value: String(value) },
+      update: { value: String(value) },
+    });
   }
 
-  console.log("Nạp xong dữ liệu cũ.");
+  console.log(`Nạp xong dữ liệu cũ cho ${user.email}.`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

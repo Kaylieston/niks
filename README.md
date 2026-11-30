@@ -50,7 +50,7 @@ Năm tab ở thanh dưới: **Hôm nay · Lịch trình · Tiến độ · Tủ 
 ```bash
 npm install
 cp .env.example .env          # điền DATABASE_URL
-npx prisma db push            # tạo bảng
+npx prisma migrate deploy     # tạo bảng từ migration trong repository
 npm run db:seed               # nạp tủ sản phẩm + lịch 2 tuần mặc định
 npm run dev                   # http://localhost:3000
 ```
@@ -61,8 +61,18 @@ Service worker và "thêm vào màn hình chính" chỉ chạy trên `https` ho�
 
 1. Tạo database Postgres (Neon / Supabase / Vercel Postgres), copy connection string.
 2. Push repo lên GitHub rồi import vào Vercel.
-3. Trong Vercel → Settings → Environment Variables, điền `DATABASE_URL`.
-4. Deploy xong, chạy một lần: `npm run db:seed` (dùng `DATABASE_URL` production) nếu database còn trống.
+3. Trong Vercel → Settings → Environment Variables, điền:
+   - `DATABASE_URL`
+   - `BETTER_AUTH_SECRET` (tạo bằng `openssl rand -base64 32`)
+   - `BETTER_AUTH_URL` (`https://niks-eight.vercel.app` — chỉ đặt ở Production, để trống ở Preview)
+4. Với database đang có dữ liệu, hoàn thành bước thiết lập lịch sử migration ở mục **Cập nhật database** trước khi deploy.
+5. Với database trống, build đầu tiên sẽ tạo schema. Để tạo tài khoản admin và dữ liệu mẫu, đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` rồi chạy `npm run db:seed` trong terminal riêng tư (script in thông tin đăng nhập).
+
+## Đăng nhập & mời bạn bè
+
+- Niks dùng **Better Auth** (Email + Mật khẩu) chạy trên chính database Postgres của app, đăng ký theo hình thức **chỉ dành cho người được mời** (invite-only).
+- Tài khoản `admin` có thể tạo liên kết mời dùng một lần (hiệu lực 7 ngày) ngay trong **Cài đặt → Mời bạn bè** hoặc bằng `npx tsx scripts/create-invite.ts`.
+- Người được mời khi tạo tài khoản sẽ nhận sẵn bộ sản phẩm mẫu và lịch 2 tuần cơ bản để dễ chỉnh sửa theo tủ đồ của mình.
 
 ## Cài lên iPhone
 
@@ -81,8 +91,19 @@ npx tsx scripts/import-legacy.ts ./routine-backup.json
 
 ## Cập nhật database
 
-Trên Vercel, script `vercel-build` tự chạy `prisma db push` trước khi build nên các thay đổi schema được áp dụng khi deploy
-(chỉ thêm, không mất dữ liệu cũ; nếu một thay đổi có thể làm mất dữ liệu, build sẽ dừng lại thay vì tự xoá).
+Script `vercel-build` chạy `prisma migrate deploy` trước `next build`. Mỗi thay đổi schema cần có migration SQL tương ứng trong `prisma/migrations/`. Dùng database riêng cho mỗi môi trường Preview và Production.
+
+- **Database trống** được khởi tạo bằng `npx prisma migrate deploy`.
+- **Database cũ chưa có đăng nhập** cần sao lưu, tạm dừng ghi và chạy ba bước expand, backfill, contract, sau đó đối chiếu schema và ghi nhận baseline. [Hướng dẫn chuyển dữ liệu](docs/superpowers/plans/2026-11-30-auth-and-migration.md)
+- **Database đã có đăng nhập, từng dùng `db push` hoặc đã hoàn tất contract** cần ghi nhận baseline một lần. Sao lưu và dùng `schema.prisma` của bản phát hành baseline để kiểm tra. Chỉ tiếp tục khi `migrate diff` trả mã 0. Nếu có khác biệt, đối chiếu SQL trên bản sao và xử lý trước khi chạy `resolve`.
+
+```bash
+npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code &&
+  npx prisma migrate resolve --applied 00000000000000_baseline &&
+  npx prisma migrate deploy
+```
+
+Các lần deploy sau dùng lịch sử trong bảng `_prisma_migrations`.
 
 ## Gợi ý thông minh & giao diện sống động (11/2026)
 
@@ -112,3 +133,21 @@ Trên Vercel, script `vercel-build` tự chạy `prisma db push` trước khi bu
 - `components/art.tsx`, `lib/moods.ts` — hình minh hoạ sản phẩm và blob cảm xúc
 - `public/sw.js` — cache vỏ app cho chế độ offline
 - `public/bg/picnic.jpg` — nền tab Tiến độ
+
+## Local browser regression tests
+
+Use an empty disposable local PostgreSQL database. The test fixtures create accounts and journal data and require an explicit loopback database URL. Existing application data belongs in a separate database.
+
+```bash
+export DATABASE_URL="postgresql://review:review@localhost:34180/review"
+export BETTER_AUTH_URL="http://localhost:34179"
+export BETTER_AUTH_SECRET="local-test-secret-at-least-32-characters"
+export KAYLIE_USER_ID="e2e-kaylie"
+npx prisma migrate deploy
+npm run lint
+npm run typecheck
+npm test
+npm run test:e2e
+```
+
+Playwright builds and serves the production app on port 34179 and runs headless Linux Chromium at `/usr/bin/chromium`. Reports, screenshots and failure traces are written to `playwright-report/` and `test-results/`. Set `PLAYWRIGHT_CHROMIUM_PATH` to use another installed Chromium executable.
