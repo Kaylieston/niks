@@ -324,6 +324,7 @@ export function AccountSettingsCard({ user, toast }: { user: AppUser; toast: (m:
   const signOut = async () => {
     setBusy(true);
     try {
+      try { localStorage.removeItem("niks-advent-opened"); } catch {}
       if (typeof caches !== "undefined") {
         const keys = await caches.keys();
         await Promise.all(keys.map((k) => caches.delete(k)));

@@ -107,6 +107,10 @@ h1, h2, h3 { margin: 0; }
 .hero h2 { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.15; max-width: 62%; }
 .hero p { margin: 0; font-size: 13.5px; font-weight: 700; color: #7A4A50; max-width: 62%; }
 .hero .pill { align-self: flex-start; margin-top: auto; }
+.hero-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; max-width: 64%; position: relative; z-index: 2; }
+.hero-actions .pill { margin-top: 0; }
+.hero-ritual-btn { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: rgba(255, 247, 230, .78); color: var(--ink); border: 1px solid rgba(45, 58, 71, .12); box-shadow: 0 6px 14px -8px rgba(45, 58, 71, .35); transition: transform .18s var(--spring); }
+.hero-ritual-btn:active { transform: scale(.93); }
 .hero .moon { position: absolute; right: -18px; bottom: -14px; width: 132px; height: 132px; border-radius: 34px; transform: rotate(-8deg); box-shadow: 0 10px 30px -10px rgba(45, 58, 71, .35); animation: floaty 5s ease-in-out infinite; z-index: -1; }
 .hero-ring { position: absolute; top: 14px; right: 14px; }
 @keyframes floaty { 50% { transform: rotate(-5deg) translateY(-6px); } }
@@ -710,8 +714,331 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
 .ph.is-b img { box-shadow: 0 0 0 3px var(--rose); transform: translateY(-3px); }
 .ph-del { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--rose); color: #fff; font-weight: 800; animation: pop .35s var(--spring); }
 .privacy { margin: 0; font-size: 12px; font-weight: 700; color: #5E6B45; background: var(--sage-2); border-radius: 12px; padding: 8px 10px; line-height: 1.45; }
+
+/* ---------- Chế độ Nghi thức hướng dẫn (Guided Ritual Mode) ---------- */
+.ritual-launch {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #FFF7E6 0%, #FCE6EC 100%);
+  border: 1.2px solid rgba(239, 169, 186, .75);
+  color: #2D3A47;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 8px 20px -14px rgba(45, 58, 71, .35);
+  transition: transform .18s var(--spring);
+}
+.ritual-launch:active { transform: scale(.98); }
+.ritual-launch-time {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(45, 58, 71, .08);
+  color: var(--ink);
+}
+
+.ritual-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(26px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+}
+.ritual-modal.tone-am {
+  background: linear-gradient(180deg, #FBF0DF 0%, #FBE6E8 52%, #F6EDE0 100%);
+  color: #2D3A47;
+}
+.ritual-modal.tone-pm {
+  background: linear-gradient(180deg, #172133 0%, #22304A 52%, #1A2334 100%);
+  color: #FFF7E6;
+}
+.ritual-inner {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ritual-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ritual-sub {
+  font-size: 12.5px;
+  font-weight: 800;
+  opacity: .8;
+  margin-bottom: 8px;
+}
+.ritual-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rdot-btn {
+  position: relative;
+  width: 24px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: .22;
+  transition: width .22s var(--ease), opacity .22s var(--ease), background .22s;
+}
+.rdot-btn::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+.rdot-btn.done { opacity: .62; background: #7E9460; }
+.rdot-btn.active { width: 34px; opacity: 1; background: #E38B9E; }
+.ritual-modal.tone-pm .rdot-btn.active { background: #FCE3A6; }
+.ritual-bar-actions { display: flex; gap: 8px; }
+.ritual-ibtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  background: rgba(45, 58, 71, .08);
+  color: inherit;
+}
+.ritual-modal.tone-pm .ritual-ibtn {
+  background: rgba(255, 247, 230, .14);
+  border: 1px solid rgba(255, 247, 230, .24);
+}
+.ritual-modal button:focus-visible {
+  outline: 2.5px solid #E38B9E;
+  outline-offset: 2px;
+}
+.ritual-modal.tone-pm button:focus-visible {
+  outline-color: #FCE3A6;
+}
+
+.ritual-stage {
+  display: grid;
+  place-items: center;
+  padding: 6px 0;
+}
+.ritual-ring-btn {
+  position: relative;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, .42);
+  box-shadow: 0 18px 36px -22px rgba(45, 58, 71, .35);
+}
+.ritual-modal.tone-pm .ritual-ring-btn {
+  background: rgba(255, 247, 230, .07);
+  box-shadow: 0 20px 42px -22px rgba(0, 0, 0, .65);
+}
+.ritual-halo {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(239, 169, 186, .32), transparent 68%);
+  opacity: .55;
+  pointer-events: none;
+}
+.ritual-modal.tone-pm .ritual-halo {
+  background: radial-gradient(circle, rgba(252, 227, 166, .24), transparent 68%);
+}
+.ritual-ring-btn.is-running .ritual-halo {
+  animation: ritualBreathe 4.2s ease-in-out infinite;
+}
+.ritual-ring-btn.is-done .ritual-halo {
+  background: radial-gradient(circle, rgba(168, 181, 138, .48), transparent 68%);
+  opacity: 1;
+}
+@keyframes ritualBreathe {
+  0%, 100% { transform: scale(.94); opacity: .45; }
+  50% { transform: scale(1.08); opacity: .92; }
+}
+.ritual-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rr-track { stroke: rgba(45, 58, 71, .12); }
+.ritual-modal.tone-pm .rr-track { stroke: rgba(255, 247, 230, .18); }
+.rr-fill {
+  stroke: #D87A92;
+  transition: stroke-dasharray .3s linear, stroke .25s ease;
+}
+.ritual-modal.tone-pm .rr-fill { stroke: #FCE3A6; }
+.ritual-ring-btn.is-done .rr-fill { stroke: #8AA96B; }
+.ritual-cat-wrap {
+  position: relative;
+  z-index: 1;
+  transform: translateY(-10px);
+}
+.ritual-time-pill {
+  position: absolute;
+  bottom: 20px;
+  z-index: 2;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  background: rgba(255, 251, 244, .92);
+  color: #2D3A47;
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .25);
+}
+.ritual-ring-btn.is-done .ritual-time-pill {
+  background: #3E6B42;
+  color: #FFFBF4;
+}
+
+.cat-ritual-float {
+  animation: ritualFloat 3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ritualFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.ritual-info {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.ritual-prod-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(45, 58, 71, .08);
+}
+.ritual-modal.tone-pm .ritual-prod-badge {
+  background: rgba(255, 247, 230, .12);
+}
+.ritual-mini-art {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ritual-name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1.25;
+}
+.ritual-cue {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  max-width: 340px;
+  opacity: .92;
+}
+.ritual-subcue {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: .72;
+  max-width: 320px;
+}
+
+.ritual-timer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ritual-tbtn {
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  background: rgba(45, 58, 71, .08);
+  color: inherit;
+}
+.ritual-tbtn:disabled {
+  opacity: .36;
+  cursor: default;
+}
+.ritual-modal.tone-pm .ritual-tbtn {
+  background: rgba(255, 247, 230, .12);
+  border: 1px solid rgba(255, 247, 230, .18);
+}
+.ritual-tbtn.main {
+  padding: 10px 18px;
+  background: rgba(45, 58, 71, .16);
+}
+.ritual-modal.tone-pm .ritual-tbtn.main {
+  background: rgba(252, 227, 166, .2);
+  border-color: rgba(252, 227, 166, .45);
+}
+
+.ritual-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.ritual-next {
+  width: 100%;
+  padding: 15px 20px;
+  border-radius: 999px;
+  font-size: 15.5px;
+  font-weight: 800;
+  background: #2D3A47;
+  color: #FFF7E6;
+  box-shadow: 0 12px 24px -14px rgba(45, 58, 71, .65);
+  transition: transform .18s var(--spring), background .2s ease;
+}
+.ritual-next:active { transform: scale(.98); }
+.ritual-modal.tone-pm .ritual-next {
+  background: #FCE3A6;
+  color: #1A2334;
+}
+.ritual-next.is-ready {
+  background: #3E6B42;
+  color: #FFFBF4;
+}
+.ritual-modal.tone-pm .ritual-next.is-ready {
+  background: #A8C484;
+  color: #162216;
+}
+.ritual-back-link {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: .72;
+  padding: 4px 10px;
+  color: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .star, .shoot, .sun-disc { animation: none !important; }
+  .cloud, .star, .shoot, .sun-disc, .ritual-halo, .cat-ritual-float { animation: none !important; }
 }
 
 /* ---------- đăng nhập & mã mời ---------- */

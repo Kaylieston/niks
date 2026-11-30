@@ -11,6 +11,8 @@ import { Sheet, api } from "./ui";
 import { SkinCheck } from "./Skin";
 import { ClashNotes } from "./Smart";
 import { ChristmasVillageArt, GiftFinishIcon, HolidayCatAvatar } from "./Christmas";
+import { RitualMode } from "./RitualMode";
+import { estimateRitualMinutes } from "@/lib/ritual";
 import { haptic } from "@/lib/haptics";
 import { clashWith, ingName } from "@/lib/ingredients";
 import type { RoutineTarget } from "./NiksApp";
@@ -20,8 +22,8 @@ const SCOPES: Scope[] = ["face", "hair", "body"];
 const RINSE = new Set(["micellar", "cleanser", "exfoliant", "water", "mask"]);
 const PLAY_MS = 2800;
 
-export default function RoutineView({ state, setState, mutate, target, toast, celebrate }: {
-  state: State; setState: (s: State) => void; mutate: Mutate; target: RoutineTarget | null; toast: (m: string) => void; celebrate: () => void;
+export default function RoutineView({ state, setState, mutate, target, clearTarget, toast, celebrate }: {
+  state: State; setState: (s: State) => void; mutate: Mutate; target: RoutineTarget | null; clearTarget: () => void; toast: (m: string) => void; celebrate: () => void;
 }) {
   const { tr, L } = useI18n();
   const today = new Date();
@@ -33,6 +35,7 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
   const [nonce, setNonce] = useState(0);
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<"steps" | "flow">("flow");
+  const [ritualOpen, setRitualOpen] = useState(false);
   const pending = useRef<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const follow = useRef(false);
@@ -40,7 +43,9 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
   useEffect(() => {
     if (!target) return;
     setScope(target.scope); setSection(target.section); setDate(dateKey()); setStep(0); setEditing(false);
-  }, [target]);
+    if (target.ritual) { setPlaying(false); setRitualOpen(true); }
+    clearTarget();
+  }, [target, clearTarget]);
 
   const d = parseKey(date);
   const wk = weekOf(d, state.settings.cycleStart);
@@ -163,7 +168,8 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
         steps.length === 0
           ? <div className="card empty">{tr(`Không có bước nào cho ${secTitle.toLowerCase()} ngày này. Bấm ✎ để thêm.`, `Nothing planned for ${secTitle.toLowerCase()} on this day. Tap ✎ to add steps.`)}</div>
           : <Journey tone={SECTION_META[scope][secKey]?.tone ?? "am"} title={secTitle} steps={steps} byId={byId}
-              isDone={isDone} setDone={setDone} onOpen={(i) => pickFromFlow(secKey, i)} />
+              isDone={isDone} setDone={setDone} onOpen={(i) => pickFromFlow(secKey, i)}
+              onStartRitual={() => { haptic("medium"); setRitualOpen(true); }} />
       ) : steps.length === 0 ? (
         <div className="card empty">{tr(`Không có bước nào cho ${secTitle.toLowerCase()} ngày này. Bấm ✎ để thêm.`, `Nothing planned for ${secTitle.toLowerCase()} on this day. Tap ✎ to add steps.`)}</div>
       ) : (
@@ -236,20 +242,33 @@ export default function RoutineView({ state, setState, mutate, target, toast, ce
       {scope === "face" && <ClashNotes products={steps.map((s) => byId[s.p]).filter(Boolean)} am={secKey === "am"} />}
 
       <SkinCheck state={state} mutate={mutate} date={date} toast={toast} />
+
+      <RitualMode
+        open={ritualOpen && steps.length > 0}
+        title={secTitle}
+        tone={SECTION_META[scope][secKey]?.tone ?? "am"}
+        steps={steps}
+        byId={byId}
+        isDone={isDone}
+        setDone={setDone}
+        onClose={() => setRitualOpen(false)}
+      />
     </section>
   );
 }
 
 /* ================= HÀNH TRÌNH (tick từng sản phẩm) ================= */
-function Journey({ tone, title, steps, byId, isDone, setDone, onOpen }: {
+function Journey({ tone, title, steps, byId, isDone, setDone, onOpen, onStartRitual }: {
   tone: "am" | "pm"; title: string; steps: Step[]; byId: Record<string, Product>;
   isDone: (pid: string) => boolean; setDone: (pid: string, done: boolean) => void; onOpen: (i: number) => void;
+  onStartRitual: () => void;
 }) {
   const { tr, L } = useI18n();
   const { xmas } = useTheme();
   const done = steps.filter((s) => isDone(s.p)).length;
   const left = steps.length - done;
   const pct = steps.length ? done / steps.length : 0;
+  const mins = useMemo(() => estimateRitualMinutes(steps, byId, tone), [steps, byId, tone]);
   return (
     <>
       <div className={`scene ${tone}`}>
@@ -287,6 +306,13 @@ function Journey({ tone, title, steps, byId, isDone, setDone, onOpen }: {
           ? tr(`Còn ${left} bước để mở hộp quà ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left to unwrap ${title.toLowerCase()}!`)
           : tr(`Còn ${left} bước cho ${title.toLowerCase()}!`, `${left} step${left > 1 ? "s" : ""} left for ${title.toLowerCase()}!`)}
       </div>
+
+      {steps.length > 0 && (
+        <button type="button" className="ritual-launch" onClick={onStartRitual}>
+          <span>✨ {done > 0 && left > 0 ? tr("Tiếp tục nghi thức hướng dẫn", "Continue guided ritual") : tr("Bắt đầu nghi thức hướng dẫn", "Start guided ritual")}</span>
+          <span className="ritual-launch-time">~{mins} {tr("phút", "min")}</span>
+        </button>
+      )}
 
       <ol className="jlist">
         {steps.map((s, i) => {
