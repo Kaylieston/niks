@@ -1,22 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Quicksand } from "next/font/google";
+import "@fontsource-variable/quicksand";
+import "@fontsource-variable/nunito";
 import ServiceWorker from "@/components/ServiceWorker";
 import "./globals.css";
 import "./christmas.css";
-
-const quicksand = Quicksand({
-  subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const nunito = Nunito({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "600", "700", "800"],
-  variable: "--font-body",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Niks — Routine chăm sóc bản thân",
@@ -42,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={`${quicksand.variable} ${nunito.variable}`}>
+    <html lang="vi">
       <body><ServiceWorker />{children}</body>
     </html>
   );

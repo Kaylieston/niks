@@ -57,24 +57,27 @@ async function main() {
 
   const userId = user.id;
 
-  const summary = await prisma.$transaction(async (tx) => {
-    const out: { table: string; updated: number; remainingNull: number }[] = [];
-    for (const table of TABLES) {
-      const updated = await tx.$executeRawUnsafe(
-        `UPDATE "${table}" SET "userId" = $1 WHERE "userId" IS NULL`,
-        userId
-      );
-      const [{ count }] = await tx.$queryRawUnsafe<{ count: bigint }[]>(
-        `SELECT COUNT(*)::bigint AS count FROM "${table}" WHERE "userId" IS NULL`
-      );
-      const remainingNull = Number(count);
-      if (remainingNull > 0) {
-        throw new Error(`Bảng ${table} vẫn còn ${remainingNull} dòng userId IS NULL — huỷ transaction!`);
+  const summary = await prisma.$transaction(
+    async (tx) => {
+      const out: { table: string; updated: number; remainingNull: number }[] = [];
+      for (const table of TABLES) {
+        const updated = await tx.$executeRawUnsafe(
+          `UPDATE "${table}" SET "userId" = $1 WHERE "userId" IS NULL`,
+          userId
+        );
+        const [{ count }] = await tx.$queryRawUnsafe<{ count: bigint }[]>(
+          `SELECT COUNT(*)::bigint AS count FROM "${table}" WHERE "userId" IS NULL`
+        );
+        const remainingNull = Number(count);
+        if (remainingNull > 0) {
+          throw new Error(`Bảng ${table} vẫn còn ${remainingNull} dòng userId IS NULL — huỷ transaction!`);
+        }
+        out.push({ table, updated: Number(updated), remainingNull });
       }
-      out.push({ table, updated: Number(updated), remainingNull });
-    }
-    return out;
-  });
+      return out;
+    },
+    { maxWait: 10_000, timeout: 60_000 }
+  );
 
   console.table(summary);
   console.log("✓ Backfill hoàn tất với 0 dòng bị sót. Bước tiếp theo: chạy prisma/migrations-manual/02_contract.sql.");
