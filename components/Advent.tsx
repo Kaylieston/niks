@@ -464,7 +464,7 @@ function WaxSealLetter({ letter }: { letter: PersonalLetter }) {
     <div className="letter-paper">
       <span className="wax-sparks" aria-hidden="true">
         {[[-46, -24], [46, -22], [-56, 8], [56, 10], [-28, -36], [30, -34]].map(([sx, sy], i) => (
-          <i key={i} style={{ ["--sx" as any]: `${sx}px`, ["--sy" as any]: `${sy}px` }} />
+          <i key={i} style={{ "--sx": `${sx}px`, "--sy": `${sy}px` } as React.CSSProperties} />
         ))}
       </span>
       <div className="letter-title">{lang === "en" ? letter.titleEn : letter.titleVi}</div>

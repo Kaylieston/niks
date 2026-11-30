@@ -3,8 +3,50 @@
  * Dùng: IMPORT_USER_EMAIL="kaylie@example.com" npx tsx scripts/import-legacy.ts ./routine-backup.json
  */
 import { readFileSync } from "node:fs";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Scope } from "@prisma/client";
 import { normalizeEmail } from "../lib/invites";
+
+interface LegacyProduct {
+  id: string;
+  scope: Scope;
+  group: string;
+  name: string;
+  note?: string;
+  status?: "active" | "paused" | "empty" | "wish";
+}
+
+interface LegacyStep {
+  p: string;
+  n?: string;
+}
+
+interface LegacySection {
+  key: string;
+  steps: LegacyStep[];
+}
+
+interface LegacyDay {
+  short: string;
+  full: string;
+  focus?: string;
+  sections: LegacySection[];
+}
+
+interface LegacyJournalEntry {
+  acne?: number;
+  dark?: number;
+  dry?: number;
+  sting?: number;
+  note?: string;
+}
+
+interface LegacyBackup {
+  products: LegacyProduct[];
+  routines: Record<Scope, Record<"A" | "B", LegacyDay[]>>;
+  journal?: Record<string, LegacyJournalEntry>;
+  checks?: Record<string, Record<string, unknown>>;
+  settings?: Record<string, unknown>;
+}
 
 const prisma = new PrismaClient();
 const file = process.argv[2];
@@ -20,7 +62,7 @@ async function main() {
     process.exit(1);
   }
   const userId = user.id;
-  const legacy = JSON.parse(readFileSync(file, "utf8"));
+  const legacy = JSON.parse(readFileSync(file, "utf8")) as LegacyBackup;
 
   await prisma.$transaction([
     prisma.check.deleteMany({ where: { userId } }),
@@ -46,12 +88,12 @@ async function main() {
           data: {
             userId, scope, week, dayIndex, short: day.short, full: day.full, focus: day.focus ?? "",
             sections: {
-              create: day.sections.map((sec: any, si: number) => ({
+              create: day.sections.map((sec, si) => ({
                 key: sec.key, order: si,
                 steps: {
                   create: sec.steps
-                    .filter((st: any) => idByLegacy[st.p])
-                    .map((st: any, i: number) => ({ productId: idByLegacy[st.p], note: st.n ?? "", order: i })),
+                    .filter((st) => idByLegacy[st.p])
+                    .map((st, i) => ({ productId: idByLegacy[st.p], note: st.n ?? "", order: i })),
                 },
               })),
             },
@@ -61,22 +103,22 @@ async function main() {
     }
   }
 
-  for (const [date, e] of Object.entries<any>(legacy.journal ?? {})) {
+  for (const [date, e] of Object.entries(legacy.journal ?? {})) {
     await prisma.journalEntry.create({
       data: { userId, date, acne: e.acne ?? 1, dark: e.dark ?? 1, dry: e.dry ?? 1, sting: e.sting ?? 1, note: e.note ?? "" },
     });
   }
 
-  for (const [date, map] of Object.entries<any>(legacy.checks ?? {})) {
+  for (const [date, map] of Object.entries(legacy.checks ?? {})) {
     for (const key of Object.keys(map)) {
       const [scope, sectionKey, legacyPid] = key.split(":");
       const productId = idByLegacy[legacyPid];
       if (!productId) continue;
-      await prisma.check.create({ data: { userId, date, scope: scope as any, sectionKey, productId } }).catch(() => null);
+      await prisma.check.create({ data: { userId, date, scope: scope as Scope, sectionKey, productId } }).catch(() => null);
     }
   }
 
-  for (const [key, value] of Object.entries<any>(legacy.settings ?? {})) {
+  for (const [key, value] of Object.entries(legacy.settings ?? {})) {
     await prisma.setting.upsert({
       where: { userId_key: { userId, key } },
       create: { userId, key, value: String(value) },

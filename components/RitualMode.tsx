@@ -124,9 +124,11 @@ export function RitualMode({
   // Giữ màn hình sáng khi đồng hồ đang chạy (Screen Wake Lock, có request ID chống rò rỉ sentinel)
   useEffect(() => {
     if (!isActive || timerState !== "running" || typeof navigator === "undefined") return;
-    const wl = (navigator as any).wakeLock;
+    type WakeLockSentinelLike = { release?: () => Promise<void> };
+    type NavigatorWithWakeLock = Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } };
+    const wl = (navigator as NavigatorWithWakeLock).wakeLock;
     if (!wl?.request) return;
-    let sentinel: any = null;
+    let sentinel: WakeLockSentinelLike | null = null;
     let mounted = true;
     let reqId = 0;
 
@@ -141,7 +143,7 @@ export function RitualMode({
       if (!mounted || document.visibilityState !== "visible") return;
       const myId = ++reqId;
       wl.request("screen")
-        .then((s: any) => {
+        .then((s) => {
           if (!mounted || myId !== reqId || document.visibilityState !== "visible") {
             s?.release?.().catch?.(() => {});
             return;

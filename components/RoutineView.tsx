@@ -3,6 +3,7 @@
 import { saveFocus, saveSection, copyWeek } from "./state-actions";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { GROUPS, GROUP_ICON, SECTION_META, type Scope } from "@/lib/defaults";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -290,7 +291,7 @@ function Journey({ tone, title, steps, byId, isDone, setDone, onOpen, onStartRit
               {xmas ? (
                 <HolidayCatAvatar size={38} className="cat xmas-rail-cat" style={{ left: `${pct * 100}%` }} />
               ) : (
-                <img className="cat" src="/icons/cat-avatar.png" alt="" style={{ left: `${pct * 100}%` }} />
+                <Image className="cat" src="/icons/cat-avatar.png" alt="" width={38} height={38} unoptimized style={{ left: `${pct * 100}%` }} />
               )}
             </div>
             <span className={`tnode end ${left === 0 ? "on" : ""} ${xmas && left === 1 ? "wiggle" : ""}`} aria-hidden="true">

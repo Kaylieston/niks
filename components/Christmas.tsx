@@ -73,7 +73,7 @@ export function GarlandCanopy({ burst = 0 }: { burst?: number }) {
           <g
             key={swayAt[i] ? `${i}-${swayAt[i]}` : i}
             className={`xmas-bulb ${swayAt[i] ? "sway" : ""}`}
-            style={{ ["--d" as any]: b.delay, ["--dur" as any]: b.dur }}
+            style={{ "--d": b.delay, "--dur": b.dur } as React.CSSProperties}
           >
             <circle className="xmas-halo" cx={b.x} cy={b.y} r={b.tone === "amber" ? 20 : 17} fill={b.tone === "amber" ? "url(#xg-amb)" : "url(#xg-rub)"} />
             <circle cx={b.x} cy={b.y} r={b.tone === "amber" ? 4.2 : 3.8} fill={b.tone === "amber" ? "#FFF4C2" : "#FF8796"} />
@@ -124,11 +124,11 @@ export function Snowfall({ burst = 0 }: { burst?: number }) {
             className={`flake f-${f.kind}`}
             style={{
               left: f.left,
-              ["--sz" as any]: `${f.size}px`,
-              ["--dur" as any]: f.dur,
-              ["--del" as any]: f.delay,
-              ["--dx" as any]: f.drift,
-            }}
+              "--sz": `${f.size}px`,
+              "--dur": f.dur,
+              "--del": f.delay,
+              "--dx": f.drift,
+            } as React.CSSProperties}
           />
         ))}
       </div>
@@ -141,11 +141,11 @@ export function Snowfall({ burst = 0 }: { burst?: number }) {
               style={{
                 left: f.left,
                 top: f.top,
-                ["--sz" as any]: `${f.size}px`,
-                ["--fdx" as any]: f.dx,
-                ["--fdy" as any]: f.dy,
-                ["--fdel" as any]: f.delay,
-              }}
+                "--sz": `${f.size}px`,
+                "--fdx": f.dx,
+                "--fdy": f.dy,
+                "--fdel": f.delay,
+              } as React.CSSProperties}
             />
           ))}
         </div>
@@ -511,7 +511,7 @@ export function ChristmasParty({ seed }: { seed: number }) {
   return (
     <div className="party xmas-party" key={seed} aria-hidden="true">
       {Array.from({ length: 26 }, (_, i) => (
-        <i key={i} className={`xp-${i % 4}`} style={{ ["--i" as any]: i, ["--x" as any]: `${(i * 37 + 5) % 98}%` }} />
+        <i key={i} className={`xp-${i % 4}`} style={{ "--i": i, "--x": `${(i * 37 + 5) % 98}%` } as React.CSSProperties} />
       ))}
       <div className="party-cat"><Cat mood="cheer" size={150} festive /></div>
     </div>

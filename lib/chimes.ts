@@ -27,7 +27,8 @@ let sharedCtx: AudioContext | null = null;
 
 export function getSharedAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  const Ctor = (window as any).AudioContext || (window as any).webkitAudioContext;
+  const win = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+  const Ctor = win.AudioContext || win.webkitAudioContext;
   if (!Ctor) return null;
   try {
     if (!sharedCtx || sharedCtx.state === "closed") sharedCtx = new Ctor();

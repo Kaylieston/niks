@@ -3,6 +3,7 @@
 import { saveSettings } from "./state-actions";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { CheckWrites } from "@/lib/check-writes";
 import type { Scope } from "@/lib/defaults";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
@@ -290,8 +291,8 @@ function App() {
     }).catch(() => {});
   }, [isPreviewMode, seasonYear, currentUserId]);
 
-  if (error && !state) return <div className="boot"><img src="/icons/icon-192.png" alt="" /><p>{tr("Không tải được dữ liệu", "Couldn't load your data")}: {error}</p></div>;
-  if (!state) return <div className="boot"><img src="/icons/icon-192.png" alt="" className="pulse" /><p>{tr("Đang tải Niks…", "Loading Niks…")}</p></div>;
+  if (error && !state) return <div className="boot"><Image src="/icons/icon-192.png" alt="" width={84} height={84} unoptimized /><p>{tr("Không tải được dữ liệu", "Couldn't load your data")}: {error}</p></div>;
+  if (!state) return <div className="boot"><Image src="/icons/icon-192.png" alt="" width={84} height={84} unoptimized className="pulse" /><p>{tr("Đang tải Niks…", "Loading Niks…")}</p></div>;
 
   return (
     <div className="app">
@@ -338,7 +339,7 @@ function App() {
       </main>
 
       <nav className={`tabbar ${navHidden ? "hide" : ""}`} aria-label={tr("Điều hướng chính", "Main navigation")}
-        style={{ ["--i" as any]: TABS.indexOf(tab) }}>
+        style={{ "--i": TABS.indexOf(tab) } as React.CSSProperties}>
         <span className="tab-blob" aria-hidden="true" />
         <TabBtn on={tab === "today"} label={tr("Hôm nay", "Today")} icon="home" onClick={() => go("today")} />
         <TabBtn on={tab === "routine"} label={tr("Lịch trình", "Routine")} icon="routine" onClick={() => go("routine")} />
@@ -382,7 +383,7 @@ function App() {
       {!!party && (
         xmas ? <ChristmasParty seed={party} /> : (
           <div className="party" key={party} aria-hidden="true">
-            {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ["--i" as any]: i, ["--x" as any]: `${(i * 37) % 100}%` }} />)}
+            {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ "--i": i, "--x": `${(i * 37) % 100}%` } as React.CSSProperties} />)}
             <div className="party-cat"><Cat mood="cheer" size={150} /></div>
           </div>
         )
@@ -507,7 +508,7 @@ function TodayView({
     <section className="view">
       <div className="top">
         <button className="logo-btn" type="button" onClick={onLogoTap} aria-label="Niks">
-          {xmas ? <HolidayLogo size={44} /> : <img className="logo" src="/icons/icon-192.png" alt="" />}
+          {xmas ? <HolidayLogo size={44} /> : <Image className="logo" src="/icons/icon-192.png" alt="" width={44} height={44} unoptimized />}
         </button>
         <div className="grow">
           <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
@@ -550,7 +551,7 @@ function TodayView({
           {xmas && !!wiggle && (
             <span className="boop-sparks" aria-hidden="true">
               {[[-34, -28], [34, -26], [-40, 2], [40, 4], [-24, 30], [26, 28], [0, -38], [0, 36]].map(([bx, by], i) => (
-                <i key={i} style={{ ["--bx" as any]: `${bx}px`, ["--by" as any]: `${by}px` }} />
+                <i key={i} style={{ "--bx": `${bx}px`, "--by": `${by}px` } as React.CSSProperties} />
               ))}
             </span>
           )}
@@ -582,7 +583,7 @@ function TodayView({
           <HeroChristmasArt value={heroTotal ? heroDone / heroTotal : 0} />
         ) : (
           <>
-            <img className="moon" src="/icons/icon-512.png" alt="" />
+            <Image className="moon" src="/icons/icon-512.png" alt="" width={132} height={132} unoptimized />
             <div className="hero-ring"><Ring value={heroTotal ? heroDone / heroTotal : 0} /></div>
           </>
         )}
@@ -755,7 +756,7 @@ function SkyBackdrop({ phase }: { phase: SkyPhase }) {
       {phase === "day" && <><span className="cloud c1" /><span className="cloud c2" /></>}
       {phase === "pm" && <>
         {Array.from({ length: 36 }, (_, i) => (
-          <i key={i} className="star" style={{ left: `${(i * 53) % 100}%`, top: `${(i * 29) % 62}%`, ["--tw" as any]: `${2 + (i % 5)}s`, ["--s" as any]: `${1 + (i % 3)}px` }} />
+          <i key={i} className="star" style={{ left: `${(i * 53) % 100}%`, top: `${(i * 29) % 62}%`, "--tw": `${2 + (i % 5)}s`, "--s": `${1 + (i % 3)}px` } as React.CSSProperties} />
         ))}
         <span className="shoot" />
         <span className="moon-disc" />
@@ -765,12 +766,14 @@ function SkyBackdrop({ phase }: { phase: SkyPhase }) {
   );
 }
 
+type DeviceMotionEventIOS = typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
+
 /* ================= QUẢ CẦU TUYẾT (LẮC ĐIỆN THOẠI / CHẠM NÚT) ================= */
 function useSnowglobe(enabled: boolean, onFirstShake?: () => void) {
   const [burst, setBurst] = useState(0);
   const [motionGranted, setMotionGranted] = useState(() => {
     if (typeof window === "undefined" || typeof DeviceMotionEvent === "undefined") return false;
-    return typeof (DeviceMotionEvent as any).requestPermission !== "function";
+    return typeof (DeviceMotionEvent as DeviceMotionEventIOS).requestPermission !== "function";
   });
   const lastAt = useRef(0);
   const askedMotion = useRef(false);
@@ -813,11 +816,11 @@ function useSnowglobe(enabled: boolean, onFirstShake?: () => void) {
 
   const shake = useCallback(() => {
     if (!askedMotion.current && typeof DeviceMotionEvent !== "undefined") {
-      const req = (DeviceMotionEvent as any).requestPermission;
+      const req = (DeviceMotionEvent as DeviceMotionEventIOS).requestPermission;
       if (typeof req === "function") {
         askedMotion.current = true;
         req.call(DeviceMotionEvent)
-          .then((res: string) => { if (res === "granted") setMotionGranted(true); })
+          .then((res) => { if (res === "granted") setMotionGranted(true); })
           .catch(() => {});
       }
     }

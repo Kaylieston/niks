@@ -53,7 +53,7 @@ export function Sheet({ open, onClose, title, children }: {
   );
 }
 
-export async function api(path: string, method: string, body?: any) {
+export async function api(path: string, method: string, body?: unknown) {
   const res = await fetch(path, {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,

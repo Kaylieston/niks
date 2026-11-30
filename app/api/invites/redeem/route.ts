@@ -65,9 +65,10 @@ export async function POST(req: NextRequest) {
       headers: signUpHeaders,
       asResponse: true,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     await release();
-    const message = err?.body?.message || err?.message || "Không thể tạo tài khoản.";
+    const errObj = err as { body?: { message?: string }; message?: string } | null;
+    const message = errObj?.body?.message || errObj?.message || "Không thể tạo tài khoản.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 

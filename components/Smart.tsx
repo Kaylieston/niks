@@ -42,7 +42,7 @@ export function SkinQuiz({ initial, mutate, onDone }: { initial: SkinProfile | n
         {step === 0 && (
           <div className="quiz-opts">
             {TYPE_OPTS.map((o, i) => (
-              <button key={o.key} className="qopt" style={{ ["--d" as any]: i }} aria-pressed={type === o.key}
+              <button key={o.key} className="qopt" style={{ "--d": i } as React.CSSProperties} aria-pressed={type === o.key}
                 onClick={() => { haptic(); setType(o.key); }}>
                 <span className="qe">{o.emoji}</span>
                 <span className="grow"><b>{L(o)}</b><small>{lang === "en" ? o.hintEn : o.hintVi}</small></span>
@@ -55,7 +55,7 @@ export function SkinQuiz({ initial, mutate, onDone }: { initial: SkinProfile | n
             <p className="small">{tr("Chọn bao nhiêu cũng được.", "Pick as many as you like.")}</p>
             <div className="quiz-tags">
               {CONCERN_OPTS.map((o, i) => (
-                <button key={o.key} style={{ ["--d" as any]: i }} aria-pressed={concerns.includes(o.key)} onClick={() => toggle(concerns, o.key, setConcerns)}>
+                <button key={o.key} style={{ "--d": i } as React.CSSProperties} aria-pressed={concerns.includes(o.key)} onClick={() => toggle(concerns, o.key, setConcerns)}>
                   <span>{o.emoji}</span>{L(o)}
                 </button>
               ))}
@@ -67,11 +67,11 @@ export function SkinQuiz({ initial, mutate, onDone }: { initial: SkinProfile | n
             <p className="small">{tr("Niks sẽ không gợi ý những hoạt chất này.", "Niks won't suggest these ingredients.")}</p>
             <div className="quiz-tags">
               {SENS_OPTS.map((o, i) => (
-                <button key={o.key} style={{ ["--d" as any]: i }} aria-pressed={sens.includes(o.key)} onClick={() => toggle(sens, o.key, setSens)}>
+                <button key={o.key} style={{ "--d": i } as React.CSSProperties} aria-pressed={sens.includes(o.key)} onClick={() => toggle(sens, o.key, setSens)}>
                   <span>{o.emoji}</span>{L(o)}
                 </button>
               ))}
-              <button style={{ ["--d" as any]: SENS_OPTS.length }} aria-pressed={sens.length === 0} onClick={() => { haptic(); setSens([]); }}>
+              <button style={{ "--d": SENS_OPTS.length } as React.CSSProperties} aria-pressed={sens.length === 0} onClick={() => { haptic(); setSens([]); }}>
                 <span>👌</span>{tr("Không có gì", "Nothing in particular")}
               </button>
             </div>
@@ -120,7 +120,7 @@ export function ProfileCard({ state, openQuiz }: { state: State; openQuiz: () =>
       <div className="label">{tr("Hoạt chất nên ưu tiên", "Ingredients to look for")}</div>
       <ul className="lookfor">
         {t.lookFor.map((s, i) => (
-          <li key={s.key} style={{ ["--d" as any]: i }}>
+          <li key={s.key} style={{ "--d": i } as React.CSSProperties}>
             <span className="ing-dot" style={{ background: ING_BY_KEY[s.key].color }} />
             <span className="grow">
               <b>{ingName(s.key, lang)}</b>
@@ -177,7 +177,7 @@ export function TonightCard({ state, mutate, openRoutine }: { state: State; muta
       </div>
       <div className="tn-skin" role="group" aria-label={tr("Tình trạng da hôm nay", "Today's skin")}>
         {SKIN.map((s) => (
-          <button key={s.key} aria-pressed={todayTags.includes(s.key)} style={{ ["--c" as any]: s.color }} onClick={() => setTag(s.key)}>
+          <button key={s.key} aria-pressed={todayTags.includes(s.key)} style={{ "--c": s.color } as React.CSSProperties} onClick={() => setTag(s.key)}>
             <SkinFace skin={s.key} size={30} /><span>{lang === "en" ? s.en : s.vi}</span>
           </button>
         ))}
@@ -189,7 +189,7 @@ export function TonightCard({ state, mutate, openRoutine }: { state: State; muta
           {t.fromDate !== today && <p className="small">{tr("Dựa trên nhật ký da hôm qua. Chạm ở trên để cập nhật hôm nay.", "Based on yesterday's skin log. Tap above to update for today.")}</p>}
           <ol className="tn-list">
             {t.picks.map(({ p, why }, i) => (
-              <li key={p.id} style={{ ["--d" as any]: i }}>
+              <li key={p.id} style={{ "--d": i } as React.CSSProperties}>
                 <span className="num">{i + 1}</span>
                 <span className="thumb sm" style={{ background: productLook(p.group).bg }}><ProductArt group={p.group} size={28} /></span>
                 <span className="info"><span className="nm">{p.name}</span><span className="meta">{lang === "en" ? why[1] : why[0]}</span></span>
@@ -255,7 +255,7 @@ export function IngredientPicker({ product, value, onChange }: {
       </span>
       <div className="chips wrap small-chips ing-chips" role="group">
         {INGREDIENTS.map((i) => (
-          <button type="button" key={i.key} aria-pressed={current.includes(i.key)} style={{ ["--c" as any]: i.color }}
+          <button type="button" key={i.key} aria-pressed={current.includes(i.key)} style={{ "--c": i.color } as React.CSSProperties}
             onClick={() => { haptic(); set(current.includes(i.key) ? current.filter((k) => k !== i.key) : [...current, i.key]); }}>
             {ingName(i.key, lang)}
           </button>

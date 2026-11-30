@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import type { Scope } from "@/lib/defaults";
 import { dateKey } from "@/lib/dates";
 import { GOOD_DAY, dayStat, daysBetween, productUse, quarterOf, streak as calcStreak, type DayStat } from "@/lib/habits";
@@ -93,7 +94,7 @@ export default function ProgressView({ state }: { state: State }) {
             <div className="big-score"><b>{score}</b><span>/100</span></div>
             <p>{mood}</p>
           </div>
-          {xmas ? <HolidayCatAvatar size={84} /> : <img className="score-cat" src="/icons/cat-avatar.png" alt="" />}
+          {xmas ? <HolidayCatAvatar size={84} /> : <Image className="score-cat" src="/icons/cat-avatar.png" alt="" width={86} height={86} unoptimized />}
           <span className="spark s1">✦</span><span className="spark s2">✦</span>
         </div>
         {period === "day" ? <DayBreakdown s={stats[0]} /> : <TrendChart stats={stats} period={period} lang={lang} xmas={xmas} />}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { haptic } from "@/lib/haptics";
@@ -37,7 +38,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
     <div className="app auth-app">
       <main className="auth-wrap">
         <div className="auth-top">
-          <img className="logo" src="/icons/icon-192.png" alt="Niks" />
+          <Image className="logo" src="/icons/icon-192.png" alt="Niks" width={40} height={40} unoptimized />
           <div className="grow">
             <div className="sub">Niks{xmas ? " 🎄" : " 🌸"}</div>
           </div>
@@ -414,8 +415,8 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
         toast(tr("Đã tạo liên kết mời", "Invite created"));
       }
       load();
-    } catch (err: any) {
-      toast(err.message);
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : tr("Không thể tạo liên kết mời", "Couldn't create invite"));
     } finally {
       setBusy(false);
     }
@@ -438,8 +439,8 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
       haptic();
       toast(tr("Đã thu hồi mã mời", "Invite revoked"));
       load();
-    } catch (err: any) {
-      toast(err.message);
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : tr("Không thể thu hồi mã mời", "Couldn't revoke invite"));
     }
   };
 
