@@ -134,7 +134,7 @@ export function Cat({
           <path d="M22 40l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#FFE699" />
         </g>
       )}
-      {mood === "sleepy" && <g className="cat-z" fill="#FFF7E6" fontFamily="Quicksand, sans-serif" fontWeight="700">
+      {mood === "sleepy" && <g className="cat-z" fill="#FFF7E6" fontFamily="'Quicksand Variable', Quicksand, sans-serif" fontWeight="700">
         <text x="86" y="30" fontSize="13">z</text><text x="96" y="18" fontSize="10">z</text><text x="104" y="9" fontSize="8">z</text></g>}
       {mood === "happy" && <g className="cat-hearts" fill={PINK}>
         <path d="M96 30c-3-4-9-1-6 4l6 5 6-5c3-5-3-8-6-4z" /><path d="M20 26c-2-3-7-1-5 3l5 4 5-4c2-4-3-6-5-3z" /></g>}

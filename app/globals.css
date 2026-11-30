@@ -13,6 +13,8 @@
   --sky-2: #E5EAF0;
   --muted: #596370;
   --line: #EFE5D0;
+  --font-display: "Quicksand Variable";
+  --font-body: "Nunito Variable";
   --display: var(--font-display), "Quicksand", "Nunito", ui-rounded, system-ui, sans-serif;
   --body: var(--font-body), "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
   --spring: cubic-bezier(.3, 1.6, .5, 1);

@@ -213,7 +213,7 @@ export function HeroChristmasArt({ value }: { value: number }) {
             transform="rotate(-90 28 44)"
             style={{ transition: "stroke-dasharray .8s cubic-bezier(.3,.9,.3,1)" }}
           />
-          <text x="28" y="48" textAnchor="middle" fill="#FFE699" fontFamily="Quicksand, sans-serif" fontWeight="700" fontSize="11.5">
+          <text x="28" y="48" textAnchor="middle" fill="#FFE699" fontFamily="'Quicksand Variable', Quicksand, sans-serif" fontWeight="700" fontSize="11.5">
             {pct}%
           </text>
         </svg>
