@@ -37,7 +37,7 @@ export function SkinCheck({ state, mutate, date, toast }: { state: State; mutate
         {SKIN.map((s) => {
           const on = tags.includes(s.key);
           return (
-            <button key={s.key} className={`sk ${on ? "on" : ""}`} aria-pressed={on} style={{ ["--c" as any]: s.color }}
+            <button key={s.key} className={`sk ${on ? "on" : ""}`} aria-pressed={on} style={{ "--c": s.color } as React.CSSProperties}
               onClick={() => setTags(on ? tags.filter((t) => t !== s.key) : [...tags, s.key])}>
               <span className="skf"><SkinFace skin={s.key} size={44} /></span>
               {lang === "en" ? s.en : s.vi}

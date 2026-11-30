@@ -95,7 +95,9 @@ export function ProgressPhotos({ userId, canMigrateLegacyPhotos }: { userId: str
               </div>
               {mode === "slider" ? (
                 <div className="cmp" style={{ aspectRatio: `${B.w} / ${B.h}` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local IndexedDB blob URL */}
                   <img src={B.url} alt={tr("Ảnh sau", "After")} />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local IndexedDB blob URL */}
                   <img src={A.url} alt={tr("Ảnh trước", "Before")} className="cmp-before" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
                   <div className="cmp-line" style={{ left: `${pos}%` }}><span>⟷</span></div>
                   <span className="cmp-tag l">{tr("Tuần", "Week")} {weekNo(A)}</span>
@@ -105,7 +107,9 @@ export function ProgressPhotos({ userId, canMigrateLegacyPhotos }: { userId: str
                 </div>
               ) : (
                 <div className="cmp-side">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local IndexedDB blob URL */}
                   <figure><img src={A.url} alt="" /><figcaption>{tr("Tuần", "Week")} {weekNo(A)} · {fmt(A)}</figcaption></figure>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local IndexedDB blob URL */}
                   <figure><img src={B.url} alt="" /><figcaption>{tr("Tuần", "Week")} {weekNo(B)} · {fmt(B)}</figcaption></figure>
                 </div>
               )}
@@ -125,7 +129,8 @@ export function ProgressPhotos({ userId, canMigrateLegacyPhotos }: { userId: str
           <div className="ph-strip">
             {photos.map((p) => (
               <div key={p.id} className={`ph ${p.id === before ? "is-a" : ""} ${p.id === after ? "is-b" : ""}`}>
-                <button onClick={() => { haptic(); slot === "before" ? setBefore(p.id) : setAfter(p.id); }}>
+                <button onClick={() => { haptic(); if (slot === "before") setBefore(p.id); else setAfter(p.id); }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local IndexedDB blob URL */}
                   <img src={p.url} alt="" /><small>{tr("T", "W")}{weekNo(p)} · {fmt(p)}</small>
                 </button>
                 {editing && <button className="ph-del" aria-label={tr("Xoá ảnh", "Delete photo")} onClick={async () => {
@@ -161,7 +166,7 @@ export function InsightsCard({ state }: { state: State }) {
       ) : (
         <ul className="ins-list">
           {list.map((x, i) => (
-            <li key={x.id} className={`ins ${x.tone}`} style={{ ["--d" as any]: i }}>
+            <li key={x.id} className={`ins ${x.tone}`} style={{ "--d": i } as React.CSSProperties}>
               <button onClick={() => { haptic(); setOpen(open === x.id ? null : x.id); }} aria-expanded={open === x.id}>
                 <span className="ins-ic">{x.icon}</span>
                 <span className="grow"><b>{lang === "en" ? x.en : x.vi}</b>
@@ -245,7 +250,7 @@ export function SkinGarden({ state, compact }: { state: State; compact?: boolean
       <div className="g-dow">{L.dow.map((d) => <span key={d}>{d}</span>)}</div>
       <div className="g-bed">
         {plants.map((p, i) => (
-          <div key={p.k} className={`g-cell ${p.k === today ? "today" : ""} k-${p.kind}`} style={{ ["--d" as any]: i }} title={p.k}>
+          <div key={p.k} className={`g-cell ${p.k === today ? "today" : ""} k-${p.kind}`} style={{ "--d": i } as React.CSSProperties} title={p.k}>
             {xmas ? <ChristmasTreeSvg kind={p.kind} tall={p.tall} /> : <PlantSvg kind={p.kind} tall={p.tall} color={p.color} />}
           </div>
         ))}

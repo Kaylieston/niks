@@ -2,7 +2,7 @@
 
 import { saveProduct, deleteProduct } from "./state-actions";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { GROUPS, STATUS_KEYS, type ProductStatus, type Scope } from "@/lib/defaults";
 import { useI18n } from "@/lib/i18n";
 import { parseKey } from "@/lib/dates";
@@ -155,7 +155,7 @@ function ProductDetail({ p, uses, mutate, onEdit, onDeleted }: {
         </div>
       </div>
       {p.scope === "face" && ingredientsOf(p).length > 0 && (
-        <div className="ing-row">{ingredientsOf(p).map((k) => <span key={k} className="ing-tag" style={{ ["--c" as any]: ING_BY_KEY[k].color }}>{ingName(k, lang)}</span>)}</div>
+        <div className="ing-row">{ingredientsOf(p).map((k) => <span key={k} className="ing-tag" style={{ "--c": ING_BY_KEY[k].color } as React.CSSProperties}>{ingName(k, lang)}</span>)}</div>
       )}
       {p.note && <div className="card"><div className="label">{tr("Ghi chú", "Note")}</div><p className="note">{p.note}</p></div>}
       {p.status !== "wish" && (pao ? (

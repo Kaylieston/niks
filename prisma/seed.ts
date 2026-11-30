@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Scope as PrismaScope } from "@prisma/client";
 import { auth } from "../lib/auth";
 import { SEED_PRODUCTS, DEFAULT_ROUTINES, Scope } from "../lib/defaults";
 import { thisMonday } from "../lib/dates";
@@ -31,7 +31,7 @@ async function main() {
   const idByKey: Record<string, string> = {};
   for (const [i, p] of SEED_PRODUCTS.entries()) {
     const created = await prisma.product.create({
-      data: { userId: user.id, scope: p.scope as any, group: p.group, name: p.name, note: p.note ?? "", status: "active", order: i },
+      data: { userId: user.id, scope: p.scope as PrismaScope, group: p.group, name: p.name, note: p.note ?? "", status: "active", order: i },
     });
     idByKey[p.key] = created.id;
   }
@@ -43,7 +43,7 @@ async function main() {
       for (const [dayIndex, day] of days.entries()) {
         await prisma.routineDay.create({
           data: {
-            userId: user.id, scope: scope as any, week, dayIndex, short: day.short, full: day.full, focus: day.focus,
+            userId: user.id, scope: scope as PrismaScope, week, dayIndex, short: day.short, full: day.full, focus: day.focus,
             sections: {
               create: day.sections.map((sec, si) => ({
                 key: sec.key, order: si,

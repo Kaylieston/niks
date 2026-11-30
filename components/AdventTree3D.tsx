@@ -41,6 +41,8 @@ export function AdventTree3D({
   onSelectRef.current = onSelectDay;
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  const personalLettersRef = useRef(personalLetters);
+  personalLettersRef.current = personalLetters;
   const stateRef = useRef({ currentDay, openedSet, glowDays });
   stateRef.current = { currentDay, openedSet, glowDays };
   const syncVisualsRef = useRef<(() => void) | null>(null);
@@ -620,7 +622,7 @@ export function AdventTree3D({
 
           let readyGroup: InstanceType<typeof THREE.Group> | undefined;
           if (!isTopper) {
-            readyGroup = factory.buildReadyGift(Boolean(personalLetters?.[s.day]));
+            readyGroup = factory.buildReadyGift(Boolean(personalLettersRef.current?.[s.day]));
             readyGroup.rotation.y = faceAngle;
             group.add(readyGroup);
           }

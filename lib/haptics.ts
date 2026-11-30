@@ -24,12 +24,12 @@ function iosSwitch() {
   return label;
 }
 
-const PATTERN = { light: 8, medium: 14, success: [10, 60, 18], warn: [20, 40, 20] } as const;
+const PATTERN = { light: 8, medium: 14, success: [10, 60, 18], warn: [20, 40, 20] } satisfies Record<string, VibratePattern>;
 export type Haptic = keyof typeof PATTERN;
 
 export function haptic(kind: Haptic = "light") {
   try {
-    if (typeof navigator !== "undefined" && "vibrate" in navigator && navigator.vibrate(PATTERN[kind] as any)) return;
+    if (typeof navigator !== "undefined" && "vibrate" in navigator && navigator.vibrate(PATTERN[kind])) return;
     const l = iosSwitch();
     if (!l) return;
     l.click();
