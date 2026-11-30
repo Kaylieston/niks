@@ -61,8 +61,18 @@ Service worker và "thêm vào màn hình chính" chỉ chạy trên `https` ho�
 
 1. Tạo database Postgres (Neon / Supabase / Vercel Postgres), copy connection string.
 2. Push repo lên GitHub rồi import vào Vercel.
-3. Trong Vercel → Settings → Environment Variables, điền `DATABASE_URL`.
-4. Deploy xong, chạy một lần: `npm run db:seed` (dùng `DATABASE_URL` production) nếu database còn trống.
+3. Trong Vercel → Settings → Environment Variables, điền:
+   - `DATABASE_URL`
+   - `BETTER_AUTH_SECRET` (tạo bằng `openssl rand -base64 32`)
+   - `BETTER_AUTH_URL` (`https://niks-eight.vercel.app` — chỉ đặt ở Production, để trống ở Preview)
+4. Nếu chuyển dữ liệu từ bản chưa có đăng nhập sang tài khoản Kaylie, làm theo hướng dẫn trong `docs/superpowers/plans/2026-11-30-auth-and-migration.md`.
+5. Nếu database mới hoàn toàn, chạy một lần: `npm run db:seed`.
+
+## Đăng nhập & mời bạn bè
+
+- Niks dùng **Better Auth** (Email + Mật khẩu) chạy trên chính database Postgres của app, đăng ký theo hình thức **chỉ dành cho người được mời** (invite-only).
+- Tài khoản `admin` có thể tạo liên kết mời dùng một lần (hiệu lực 7 ngày) ngay trong **Cài đặt → Mời bạn bè** hoặc bằng `npx tsx scripts/create-invite.ts`.
+- Người được mời khi tạo tài khoản sẽ nhận sẵn bộ sản phẩm mẫu và lịch 2 tuần cơ bản để dễ chỉnh sửa theo tủ đồ của mình.
 
 ## Cài lên iPhone
 

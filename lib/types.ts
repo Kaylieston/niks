@@ -1,6 +1,12 @@
 import type { Scope, ProductStatus } from "./defaults";
 import type { SkinProfile } from "./profile";
 
+export type AppUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+};
 export type Product = {
   id: string; scope: Scope; group: string; name: string; note: string; status: ProductStatus;
   openedAt: string; paoMonths: number; ingredients: string;
@@ -8,6 +14,7 @@ export type Product = {
 export type Step = { p: string; n: string };
 export type Day = { short: string; full: string; focus: string; sections: { key: string; steps: Step[] }[] };
 export type State = {
+  user: AppUser;
   settings: { cycleStart: string; skinProfile: SkinProfile | null };
   products: Product[];
   routines: Record<Scope, Record<"A" | "B", Day[]>>;

@@ -1,6 +1,8 @@
 import { PrismaClient } from "@prisma/client";
+import { auth } from "../lib/auth";
 import { SEED_PRODUCTS, DEFAULT_ROUTINES, Scope } from "../lib/defaults";
 import { thisMonday } from "../lib/dates";
+import { internalSignupToken } from "../lib/invites";
 
 const prisma = new PrismaClient();
 
@@ -11,11 +13,25 @@ async function main() {
     return;
   }
 
+  const email = (process.env.SEED_ADMIN_EMAIL || "kaylie@niks.local").trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD || "niks-dev-password";
+  const name = process.env.SEED_ADMIN_NAME || "Kaylie";
+
+  let user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    const res = await auth.api.signUpEmail({
+      body: { email, password, name },
+      headers: new Headers({ "x-internal-signup": internalSignupToken() }),
+    });
+    user = await prisma.user.update({ where: { id: res.user.id }, data: { role: "admin" } });
+    console.log(`Đã tạo tài khoản admin seed: ${email} (mật khẩu: ${password})`);
+  }
+
   // 1. Sản phẩm
   const idByKey: Record<string, string> = {};
   for (const [i, p] of SEED_PRODUCTS.entries()) {
     const created = await prisma.product.create({
-      data: { scope: p.scope as any, group: p.group, name: p.name, note: p.note ?? "", status: "active", order: i },
+      data: { userId: user.id, scope: p.scope as any, group: p.group, name: p.name, note: p.note ?? "", status: "active", order: i },
     });
     idByKey[p.key] = created.id;
   }
@@ -27,7 +43,7 @@ async function main() {
       for (const [dayIndex, day] of days.entries()) {
         await prisma.routineDay.create({
           data: {
-            scope: scope as any, week, dayIndex, short: day.short, full: day.full, focus: day.focus,
+            userId: user.id, scope: scope as any, week, dayIndex, short: day.short, full: day.full, focus: day.focus,
             sections: {
               create: day.sections.map((sec, si) => ({
                 key: sec.key, order: si,
@@ -46,15 +62,11 @@ async function main() {
 
   // 3. Cài đặt mặc định
   await prisma.setting.createMany({
-    data: [
-      { key: "cycleStart", value: thisMonday() },
-      { key: "reminderTime", value: "21:00" },
-      { key: "reminderEnabled", value: "false" },
-    ],
+    data: [{ userId: user.id, key: "cycleStart", value: thisMonday() }],
     skipDuplicates: true,
   });
 
-  console.log("Seed xong: sản phẩm, lịch 2 tuần và cài đặt mặc định.");
+  console.log("Seed xong: tài khoản admin, sản phẩm, lịch 2 tuần và cài đặt mặc định.");
 }
 
 main()

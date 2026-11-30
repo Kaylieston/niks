@@ -15,9 +15,10 @@ import { ChristmasTreeSvg } from "./Christmas";
 /* ================= ẢNH TIẾN TRIỂN ================= */
 type Shown = Photo & { url: string };
 
-export function ProgressPhotos() {
+export function ProgressPhotos({ userId }: { userId?: string }) {
   const { tr } = useI18n();
   const [photos, setPhotos] = useState<Shown[] | null>(null);
+  const photosRef = useRef<Shown[] | null>(null);
   const [before, setBefore] = useState<string | null>(null);
   const [after, setAfter] = useState<string | null>(null);
   const [slot, setSlot] = useState<"before" | "after">("after");
@@ -29,23 +30,28 @@ export function ProgressPhotos() {
 
   const load = async () => {
     try {
-      const list = await listPhotos();
-      setPhotos((old) => { old?.forEach((p) => URL.revokeObjectURL(p.url)); return list.map((p) => ({ ...p, url: URL.createObjectURL(p.blob) })); });
+      const list = await listPhotos(userId);
+      setPhotos((old) => {
+        old?.forEach((p) => URL.revokeObjectURL(p.url));
+        const next = list.map((p) => ({ ...p, url: URL.createObjectURL(p.blob) }));
+        photosRef.current = next;
+        return next;
+      });
       if (list.length) {
         setBefore((b) => (b && list.some((p) => p.id === b) ? b : list[0].id));
         setAfter((a) => (a && list.some((p) => p.id === a) ? a : list[list.length - 1].id));
       }
     } catch { setErr(tr("Trình duyệt này không lưu được ảnh.", "This browser can't store photos.")); setPhotos([]); }
   };
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => photos?.forEach((p) => URL.revokeObjectURL(p.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => photosRef.current?.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     try {
-      const p = await addPhoto(f, dateKey());
+      const p = await addPhoto(f, dateKey(), userId);
       haptic("success");
       setAfter(p.id);
       await load();

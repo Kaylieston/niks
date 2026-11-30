@@ -2,8 +2,11 @@ import { prisma } from "./prisma";
 import { thisMonday } from "./dates";
 import type { Scope } from "./defaults";
 import { legacySkinKey } from "./skin";
+import type { AppUser } from "./types";
+import { ensureUserWorkspace } from "./workspace";
 
 export type AppState = {
+  user: AppUser;
   settings: { cycleStart: string; skinProfile: any | null };
   products: { id: string; scope: Scope; group: string; name: string; note: string; status: string; openedAt: string; paoMonths: number; ingredients: string }[];
   routines: Record<Scope, Record<"A" | "B", any[]>>;
@@ -12,22 +15,24 @@ export type AppState = {
   skin: Record<string, { tags: string[]; note: string }>;
 };
 
-const DEFAULT_SETTINGS = { cycleStart: thisMonday(), skinProfile: null };
+export async function loadState(user: AppUser): Promise<AppState> {
+  const userId = user.id;
+  await ensureUserWorkspace(userId);
 
-export async function loadState(): Promise<AppState> {
   const [settingRows, products, days, skinLogs, checks, moods] = await Promise.all([
-    prisma.setting.findMany(),
-    prisma.product.findMany({ orderBy: [{ scope: "asc" }, { order: "asc" }] }),
+    prisma.setting.findMany({ where: { userId } }),
+    prisma.product.findMany({ where: { userId }, orderBy: [{ scope: "asc" }, { order: "asc" }] }),
     prisma.routineDay.findMany({
+      where: { userId },
       orderBy: [{ scope: "asc" }, { week: "asc" }, { dayIndex: "asc" }],
       include: { sections: { orderBy: { order: "asc" }, include: { steps: { orderBy: { order: "asc" } } } } },
     }),
-    prisma.skinLog.findMany({ orderBy: { date: "asc" } }),
-    prisma.check.findMany(),
-    prisma.moodEntry.findMany({ orderBy: { date: "asc" } }),
+    prisma.skinLog.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+    prisma.check.findMany({ where: { userId } }),
+    prisma.moodEntry.findMany({ where: { userId }, orderBy: { date: "asc" } }),
   ]);
 
-  const settings: any = { ...DEFAULT_SETTINGS };
+  const settings: any = { cycleStart: thisMonday(), skinProfile: null };
   for (const row of settingRows) {
     if (row.key === "cycleStart") settings.cycleStart = row.value;
     if (row.key === "skinProfile") { try { settings.skinProfile = JSON.parse(row.value); } catch {} }
@@ -43,7 +48,6 @@ export async function loadState(): Promise<AppState> {
       })),
     };
   }
-
 
   const checkMap: AppState["checks"] = {};
   for (const c of checks) {
@@ -61,6 +65,7 @@ export async function loadState(): Promise<AppState> {
   for (const s of skinLogs) skinMap[s.date] = { tags: s.tags ? s.tags.split(",") : [], note: s.note };
 
   return {
+    user,
     settings,
     products: products.map((p) => ({
       id: p.id, scope: p.scope as Scope, group: p.group, name: p.name, note: p.note, status: p.status,
@@ -73,7 +78,7 @@ export async function loadState(): Promise<AppState> {
   };
 }
 
-export async function getSetting(key: string, fallback: string) {
-  const row = await prisma.setting.findUnique({ where: { key } });
+export async function getSetting(userId: string, key: string, fallback: string) {
+  const row = await prisma.setting.findUnique({ where: { userId_key: { userId, key } } });
   return row?.value ?? fallback;
 }

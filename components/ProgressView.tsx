@@ -109,7 +109,7 @@ export default function ProgressView({ state }: { state: State }) {
 
       <InsightsCard state={state} />
 
-      <ProgressPhotos />
+      <ProgressPhotos userId={state.user.id} />
 
       <div className="card glass stack-gap">
         <div className="row-between"><div className="h3">{tr("Theo từng mục", "By area")}</div></div>

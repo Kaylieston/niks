@@ -29,6 +29,10 @@ export async function api(path: string, method: string, body?: any) {
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.location.href = "/sign-in";
+    throw new Error("Phiên đăng nhập đã hết hạn");
+  }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Lỗi kết nối");
   return res.json();
 }

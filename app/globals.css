@@ -713,3 +713,22 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
 @media (prefers-reduced-motion: reduce) {
   .cloud, .star, .shoot, .sun-disc { animation: none !important; }
 }
+
+/* ---------- đăng nhập & mã mời ---------- */
+.auth-app { display: flex; flex-direction: column; justify-content: center; }
+.auth-wrap { padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.auth-top { display: flex; align-items: center; gap: 10px; }
+.auth-top .logo { width: 40px; height: 40px; border-radius: 12px; display: block; }
+.auth-lang { width: auto; flex: none; padding: 3px; }
+.auth-lang button { padding: 5px 11px; font-size: 12px; }
+.auth-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.auth-hero h1 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.15; }
+.auth-form .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.auth-form input { width: 100%; border: 1.5px solid var(--line); background: var(--cream); border-radius: 14px; padding: 11px 13px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.auth-form input[readonly] { opacity: .75; }
+.auth-err { margin: 0; font-size: 13px; font-weight: 800; color: var(--rose); background: var(--blush-2); border-radius: 12px; padding: 9px 12px; }
+.auth-wrap .foot a { color: var(--rose); text-decoration: none; }
+.invite-box input { width: 100%; border: 1.5px dashed var(--rose); background: var(--cream); border-radius: 12px; padding: 9px 11px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.invite-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.invite-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--cream); }
+.invite-row b { font-size: 14px; display: block; }

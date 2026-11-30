@@ -18,11 +18,9 @@ import ProgressView from "./ProgressView";
 import { Cat, mascotSays } from "./Mascot";
 import { ChaletBackdrop, ChristmasParty, GarlandCanopy, GiftRibbon, HeroChristmasArt, HolidayLogo, Snowfall } from "./Christmas";
 import { ProfileCard, SkinQuiz, TonightCard } from "./Smart";
+import { AccountSettingsCard, InviteSettingsCard } from "./AuthScreens";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
-
-/** Tên người dùng hiển thị — sẽ lấy từ tài khoản khi có chức năng đăng nhập */
-const USER_NAME = "Kaylie";
 
 type Tab = "today" | "routine" | "progress" | "shelf" | "mood";
 const TABS: Tab[] = ["today", "routine", "progress", "shelf", "mood"];
@@ -60,6 +58,10 @@ function App() {
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/state");
+    if (res.status === 401) {
+      window.location.href = "/sign-in";
+      return;
+    }
     if (!res.ok) throw new Error(tr("Không tải được dữ liệu", "Couldn't load your data"));
     setState(await res.json());
   }, [tr]);
@@ -151,7 +153,7 @@ function App() {
       </nav>
 
       <Sheet open={settings} onClose={() => setSettings(false)} title={tr("Cài đặt", "Settings")}>
-        <SettingsPanel state={state} mutate={mutate} sky={sky} openQuiz={() => { setSettings(false); setQuiz(true); }} />
+        <SettingsPanel state={state} mutate={mutate} sky={sky} toast={setToastMsg} openQuiz={() => { setSettings(false); setQuiz(true); }} />
       </Sheet>
 
       <Sheet open={quiz} onClose={() => setQuiz(false)} title={tr("Hồ sơ da", "Skin profile")}>
@@ -235,7 +237,7 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startR
         </button>
         <div className="grow">
           <div className="sub">{L.dateLong(now)}{xmas ? " 🎄" : ""}</div>
-          <h1>Hi {USER_NAME}</h1>
+          <h1>Hi {state.user.name}</h1>
         </div>
         <button className="iconbtn" aria-label={tr("Cài đặt", "Settings")} onClick={openSettings}><G name="gear" size={20} /></button>
       </div>
@@ -308,11 +310,13 @@ function TodayView({ state, mutate, openSettings, openQuiz, party, toast, startR
 }
 
 /* ================= CÀI ĐẶT ================= */
-function SettingsPanel({ state, mutate, sky, openQuiz }: { state: State; mutate: Mutate; sky: ReturnType<typeof useSky>; openQuiz: () => void }) {
+function SettingsPanel({ state, mutate, sky, toast, openQuiz }: { state: State; mutate: Mutate; sky: ReturnType<typeof useSky>; toast: (m: string) => void; openQuiz: () => void }) {
   const { tr, lang, setLang, L } = useI18n();
   const theme = useTheme();
   return (
     <div className="settings">
+      <AccountSettingsCard user={state.user} toast={toast} />
+      {state.user.role === "admin" && <InviteSettingsCard toast={toast} />}
       {theme.showSetting && (
         <div className="card">
           <div className="h3">{tr("Giao diện lễ hội", "Holiday theme")}</div>
