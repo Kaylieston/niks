@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, isDayIndex, isRoutineSteps, isScope, isWeek, readJson } from "@/lib/api-utils";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -7,41 +8,45 @@ export async function PUT(req: NextRequest) {
   const { user, error } = await requireUser();
   if (error) return error;
 
-  const { scope, week, dayIndex, key, steps } = await req.json();
-  const day = await prisma.routineDay.findUnique({
-    where: { userId_scope_week_dayIndex: { userId: user.id, scope, week, dayIndex } },
-    include: { sections: true },
-  });
-  if (!day) return NextResponse.json({ error: "Không tìm thấy ngày" }, { status: 404 });
+  const body = await readJson<{
+    scope?: unknown;
+    week?: unknown;
+    dayIndex?: unknown;
+    key?: unknown;
+    steps?: unknown;
+  }>(req);
+  if (!body || !isScope(body.scope) || !isWeek(body.week) || !isDayIndex(body.dayIndex) || typeof body.key !== "string" || !body.key.trim() || !isRoutineSteps(body.steps)) {
+    return NextResponse.json({ error: "Dữ liệu buổi không hợp lệ" }, { status: 400 });
+  }
 
-  const list = Array.isArray(steps) ? steps : [];
-  const productIds = [...new Set(list.map((st: any) => String(st.p)).filter(Boolean))];
-  if (productIds.length > 0) {
-    // Chống IDOR: mọi productId trong lịch phải thuộc người dùng hiện tại
-    const owned = await prisma.product.findMany({
-      where: { userId: user.id, id: { in: productIds } },
-      select: { id: true },
+  const list = body.steps;
+  try {
+    const day = await prisma.routineDay.findUnique({
+      where: { userId_scope_week_dayIndex: { userId: user.id, scope: body.scope, week: body.week, dayIndex: body.dayIndex } },
+      include: { sections: true },
     });
-    if (owned.length !== productIds.length) {
-      return NextResponse.json({ error: "Có sản phẩm không thuộc tủ đồ của bạn" }, { status: 403 });
+    if (!day) return NextResponse.json({ error: "Không tìm thấy ngày" }, { status: 404 });
+
+    const productIds = [...new Set(list.map((step) => step.p))];
+    if (productIds.length > 0) {
+      // Chống IDOR: mọi productId trong lịch phải thuộc người dùng hiện tại
+      const owned = await prisma.product.findMany({
+        where: { userId: user.id, id: { in: productIds } },
+        select: { id: true },
+      });
+      if (owned.length !== productIds.length) {
+        return NextResponse.json({ error: "Có sản phẩm không thuộc tủ đồ của bạn" }, { status: 403 });
+      }
     }
-  }
 
-  let section = day.sections.find((s) => s.key === key);
-  if (!section) {
-    section = await prisma.section.create({ data: { dayId: day.id, key, order: day.sections.length } });
+    const steps = list.map((step, order) => ({ productId: step.p, note: step.n ?? "", order }));
+    await prisma.section.upsert({
+      where: { dayId_key: { dayId: day.id, key: body.key } },
+      create: { dayId: day.id, key: body.key, order: day.sections.length, steps: { create: steps } },
+      update: { steps: { deleteMany: {}, create: steps } },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiError(err);
   }
-
-  await prisma.$transaction([
-    prisma.step.deleteMany({ where: { sectionId: section.id } }),
-    prisma.step.createMany({
-      data: list.map((st: any, i: number) => ({
-        sectionId: section!.id,
-        productId: String(st.p),
-        note: typeof st.n === "string" ? st.n : "",
-        order: i,
-      })),
-    }),
-  ]);
-  return NextResponse.json({ ok: true });
 }

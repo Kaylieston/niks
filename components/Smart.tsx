@@ -1,4 +1,6 @@
 "use client";
+
+import { saveSettings, saveSkin, deleteLog } from "./state-actions";
 /** Phần "thông minh": trắc nghiệm hồ sơ da, gợi ý riêng, "Tối nay dùng gì?", cảnh báo xung đột hoạt chất. */
 import React, { useMemo, useState } from "react";
 import { dateKey } from "@/lib/dates";
@@ -10,7 +12,6 @@ import { SKIN } from "@/lib/skin";
 import { pickTonight, type Mode } from "@/lib/tonight";
 import type { Mutate, Product, State } from "@/lib/types";
 import { ProductArt, SkinFace, productLook } from "./art";
-import { api } from "./ui";
 
 /* ================= TRẮC NGHIỆM HỒ SƠ DA ================= */
 export function SkinQuiz({ initial, mutate, onDone }: { initial: SkinProfile | null; mutate: Mutate; onDone: () => void }) {
@@ -25,7 +26,7 @@ export function SkinQuiz({ initial, mutate, onDone }: { initial: SkinProfile | n
     if (!type) return;
     const skinProfile: SkinProfile = { type, concerns, sensitivities: sens, updated: dateKey() };
     haptic("success");
-    mutate(tr("hồ sơ da", "skin profile"), () => api("/api/settings", "PUT", { skinProfile })).then((ok) => ok && onDone());
+    mutate(tr("hồ sơ da", "skin profile"), () => saveSettings({ skinProfile })).then((ok) => ok && onDone());
   };
   const titles: [string, string, string, string][] = [
     ["Câu 1 / 3", "Question 1 / 3", "Da bạn thuộc kiểu nào?", "What's your skin type?"],
@@ -162,7 +163,7 @@ export function TonightCard({ state, mutate, openRoutine }: { state: State; muta
     haptic();
     const tags = todayTags.includes(k) ? todayTags.filter((x) => x !== k) : [...todayTags, k];
     const note = state.skin[today]?.note ?? "";
-    mutate(tr("tình trạng da", "skin log"), () => tags.length || note ? api("/api/skin", "PUT", { date: today, tags, note }) : api(`/api/skin?date=${today}`, "DELETE"));
+    mutate(tr("tình trạng da", "skin log"), () => tags.length || note ? saveSkin({ date: today, tags, note }) : deleteLog("skin", today));
   };
   const [title, titleEn, emoji] = MODE_TITLE[t.mode];
   return (

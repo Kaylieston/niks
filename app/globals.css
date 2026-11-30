@@ -11,10 +11,10 @@
   --blush-2: #FCE6EB;
   --sage-2: #E9EDDC;
   --sky-2: #E5EAF0;
-  --muted: #6B7480;
+  --muted: #596370;
   --line: #EFE5D0;
-  --display: "Quicksand", "Nunito", ui-rounded, system-ui, sans-serif;
-  --body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
+  --display: var(--font-display), "Quicksand", "Nunito", ui-rounded, system-ui, sans-serif;
+  --body: var(--font-body), "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
   --spring: cubic-bezier(.3, 1.6, .5, 1);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;

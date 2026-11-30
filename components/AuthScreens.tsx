@@ -324,14 +324,18 @@ export function AccountSettingsCard({ user, toast }: { user: AppUser; toast: (m:
   const signOut = async () => {
     setBusy(true);
     try {
-      try { localStorage.removeItem("niks-advent-opened"); } catch {}
-      if (typeof caches !== "undefined") {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
-      await authClient.signOut();
+      try {
+        for (const k of Object.keys(localStorage)) {
+          if (k === "niks-advent-opened" || k.startsWith("niks-advent-opened:")) localStorage.removeItem(k);
+        }
+      } catch {}
+      const result = await authClient.signOut();
+      if (result.error) throw new Error();
+      window.location.replace("/sign-in");
+    } catch {
+      toast(tr("Đăng xuất chưa thành công. Hãy thử lại.", "Couldn't sign out. Please try again."));
     } finally {
-      window.location.href = "/sign-in";
+      setBusy(false);
     }
   };
 

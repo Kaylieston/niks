@@ -33,6 +33,24 @@ export const SENS_OPTS: Opt<Sensitivity>[] = [
   { key: "bpo", vi: "Benzoyl peroxide", en: "Benzoyl peroxide", emoji: "🧪", hintVi: "", hintEn: "" },
 ];
 
+function hasOption<K extends string>(options: Opt<K>[], key: unknown): key is K {
+  return options.some((option) => option.key === key);
+}
+
+export function decodeSkinProfile(input: unknown): SkinProfile | null {
+  let value = input;
+  if (typeof value === "string") {
+    try { value = JSON.parse(value); } catch { return null; }
+  }
+  if (!value || typeof value !== "object") return null;
+  const { type, concerns, sensitivities, updated } = value as Record<string, unknown>;
+  if (!hasOption(TYPE_OPTS, type) ||
+      !Array.isArray(concerns) || !concerns.every((key) => hasOption(CONCERN_OPTS, key)) ||
+      !Array.isArray(sensitivities) || !sensitivities.every((key) => hasOption(SENS_OPTS, key)) ||
+      typeof updated !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(updated)) return null;
+  return { type, concerns, sensitivities, updated };
+}
+
 /** Hoạt chất mà người dùng ghi là nhạy cảm */
 export function sensitiveIngredients(p: SkinProfile | null): IngKey[] {
   if (!p) return [];

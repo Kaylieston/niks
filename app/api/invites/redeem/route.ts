@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   if (claimed.count === 0) {
     const existing = await prisma.invite.findUnique({ where: { code } });
     const check = validateInvite(existing, email, now);
-    const reason = check.ok ? "used" : check.reason;
+    const reason = check.ok ? "used" : (check.reason ?? "not_found");
     return NextResponse.json({ error: REASON_MSG[reason] ?? "Mã mời không hợp lệ.", reason }, { status: 400 });
   }
 

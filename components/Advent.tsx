@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ADVENT_DAYS, ADVENT_WEEKS, getAdventDay, type AdventDay, type OrnamentKey } from "@/lib/advent";
-import { ADVENT_LETTERS, type PersonalLetter } from "@/lib/advent-letters";
+import type { PersonalLetter } from "@/lib/types";
 import { adventCandlesLit, isDayUnlocked } from "@/lib/advent-logic";
 import { getSoundEnabled, playChimeChord, setSoundEnabled } from "@/lib/chimes";
 import { musicBox, useMusicBox, type MusicScope } from "@/lib/music-box";
@@ -554,6 +554,7 @@ export function AdventModal({
   openedDays,
   glowDays,
   isPreview = false,
+  personalLetters,
   musicScope = "advent",
   onOpenDay,
   onClose,
@@ -565,6 +566,7 @@ export function AdventModal({
   openedDays: number[];
   glowDays: Set<number>;
   isPreview?: boolean;
+  personalLetters?: Partial<Record<number, PersonalLetter>>;
   musicScope?: MusicScope;
   onOpenDay: (day: number) => void;
   onClose: () => void;
@@ -667,7 +669,7 @@ export function AdventModal({
   };
 
   const activeItem: AdventDay | undefined = selectedDay ? getAdventDay(selectedDay) : undefined;
-  const activeLetter = selectedDay ? ADVENT_LETTERS[selectedDay] : undefined;
+  const activeLetter = selectedDay ? personalLetters?.[selectedDay] : undefined;
   const sortedOpened = [...openedSet].sort((a, b) => a - b);
   const activeIdx = selectedDay ? sortedOpened.indexOf(selectedDay) : -1;
 
@@ -714,6 +716,7 @@ export function AdventModal({
               openedSet={openedSet}
               glowDays={glowDays}
               paused={selectedDay !== null}
+              personalLetters={personalLetters}
               onSelectDay={handleDoorTap}
               footer={
                 <div className="advent-tree-candles is-3d-candles">
@@ -763,7 +766,7 @@ export function AdventModal({
             const opened = openedSet.has(d.day);
             const hasGlow = opened && glowDays.has(d.day);
             const is25 = d.day === 25;
-            const hasLetter = !!ADVENT_LETTERS[d.day];
+            const hasLetter = Boolean(personalLetters?.[d.day]);
             const statusLabel = opened
               ? tr("đã mở", "opened")
               : unlocked

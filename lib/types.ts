@@ -1,6 +1,18 @@
 import type { Scope, ProductStatus } from "./defaults";
 import type { SkinProfile } from "./profile";
 
+export type PersonalLetter = {
+  day: number;
+  sealLabelVi: string;
+  sealLabelEn: string;
+  titleVi: string;
+  titleEn: string;
+  bodyVi: string[];
+  bodyEn: string[];
+  signOffVi: string;
+  signOffEn: string;
+};
+
 export type AppUser = {
   id: string;
   name: string;
@@ -15,6 +27,8 @@ export type Step = { p: string; n: string };
 export type Day = { short: string; full: string; focus: string; sections: { key: string; steps: Step[] }[] };
 export type State = {
   user: AppUser;
+  personalLetters?: Partial<Record<number, PersonalLetter>>;
+  canMigrateLegacyPhotos?: boolean;
   settings: { cycleStart: string; skinProfile: SkinProfile | null; adventOpened?: Record<string, number[]> };
   products: Product[];
   routines: Record<Scope, Record<"A" | "B", Day[]>>;
@@ -22,4 +36,7 @@ export type State = {
   moods: Record<string, { mood: string; note: string }>;
   skin: Record<string, { tags: string[]; note: string }>;
 };
-export type Mutate = (label: string, fn: () => Promise<any>) => Promise<boolean>;
+export type Mutate = (label: string, fn: () => Promise<StateUpdate>) => Promise<boolean>;
+
+export type HistoryData = Pick<State, "checks" | "moods" | "skin">;
+export type StateUpdate = (state: State) => State;

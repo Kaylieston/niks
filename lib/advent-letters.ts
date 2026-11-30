@@ -9,17 +9,7 @@
  * =========================================================================
  */
 
-export type PersonalLetter = {
-  day: number;
-  sealLabelVi: string;
-  sealLabelEn: string;
-  titleVi: string;
-  titleEn: string;
-  bodyVi: string[];
-  bodyEn: string[];
-  signOffVi: string;
-  signOffEn: string;
-};
+import type { AppUser, PersonalLetter } from "./types";
 
 export const ADVENT_LETTERS: Record<number, PersonalLetter> = {
   24: {
@@ -57,3 +47,11 @@ export const ADVENT_LETTERS: Record<number, PersonalLetter> = {
     signOffEn: "Always yours, ✨",
   },
 };
+
+/** Resolve permissions from the authenticated session before serializing state. */
+export function privateStateFor(user: AppUser, kaylieId = process.env.KAYLIE_USER_ID) {
+  return {
+    canMigrateLegacyPhotos: user.role === "admin" && Boolean(kaylieId) && user.id === kaylieId,
+    ...(user.role === "admin" ? { personalLetters: ADVENT_LETTERS } : {}),
+  };
+}

@@ -4,6 +4,7 @@ import type { State } from "./types";
 
 export type AdventOpenedMap = Record<string, number[]>;
 export const ADVENT_STORAGE_KEY = "niks-advent-opened";
+export const adventStorageKey = (userId?: string) => (userId ? `${ADVENT_STORAGE_KEY}:${userId}` : ADVENT_STORAGE_KEY);
 
 /** Năm của mùa Giáng sinh hiện tại (1/1–5/1 vẫn thuộc mùa Giáng sinh năm trước để giữ trọn cây thông) */
 export function adventSeasonYear(now: Date = new Date()): string {

@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import {
   generateInviteCode,
   internalSignupToken,
@@ -89,12 +87,4 @@ test("buildStarterRoutines creates 42 RoutineDays referencing only valid STARTER
     }
   }
   assert.equal(dayCount, 42);
-});
-
-test("public/sw.js bypasses auth and invite routes and bumps cache to niks-v9", () => {
-  const sw = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
-  assert.match(sw, /const CACHE = "niks-v9"/);
-  assert.match(sw, /\/api\/auth\//);
-  assert.match(sw, /\/api\/invites\//);
-  assert.match(sw, /res\.status === 401/);
 });

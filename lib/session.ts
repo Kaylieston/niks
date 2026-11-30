@@ -10,9 +10,9 @@ export type SessionUser = {
 };
 
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
   if (!session?.user) return null;
-  const u = session.user as any;
+  const u = session.user;
   return {
     id: u.id,
     name: u.name,

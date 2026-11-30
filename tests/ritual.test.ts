@@ -108,7 +108,7 @@ test("playRitualBell is SSR-safe and Mascot avoids overlapping nightcap with fes
 
 test("static contracts: SW cache niks-v7, hero clearance, target cleanup, and reduced-motion ritual coverage", () => {
   const sw = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
-  assert.match(sw, /niks-v[7-9]\d*/);
+  assert.match(sw, /niks-v(?:[7-9]|\d{2,})/);
 
   const routine = fs.readFileSync(path.join(process.cwd(), "components/RoutineView.tsx"), "utf8");
   assert.match(routine, /clearTarget\(\)/);

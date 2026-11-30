@@ -13,9 +13,10 @@ import {
   mergeOpenedDays,
   mergeAdventMaps,
   adventRoutineGlowDays,
+  adventStorageKey,
 } from "../lib/advent-logic";
 import { ADVENT_DAYS, ADVENT_WEEKS, getAdventDay } from "../lib/advent";
-import { ADVENT_LETTERS } from "../lib/advent-letters";
+import { ADVENT_LETTERS, privateStateFor } from "../lib/advent-letters";
 import { SILENT_NIGHT_HZ, getSoundEnabled, nextMelodyIndex, playChimeChord, playSilentNightNote, playSnowShimmer } from "../lib/chimes";
 import type { State } from "../lib/types";
 
@@ -187,7 +188,7 @@ test("static contracts: Postgres setting merge, SW cache bump, modal toast z-ind
   assert.match(settingsRoute, /mergeAdventMaps/);
 
   const sw = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
-  assert.match(sw, /niks-v[6-9]\d*/);
+  assert.match(sw, /niks-v(?:[6-9]|\d{2,})/);
 
   const css = fs.readFileSync(path.join(process.cwd(), "app/christmas.css"), "utf8");
   assert.match(css, /body\[data-theme="xmas"\]\s+\.toast\s*\{[^}]*z-index:\s*80/);
@@ -198,4 +199,18 @@ test("static contracts: Postgres setting merge, SW cache bump, modal toast z-ind
   assert.match(rmBlock, /\.xmas-bulb/);
   assert.match(rmBlock, /\.advent-flame/);
   assert.match(rmBlock, /\.wax-sparks/);
+});
+
+test("multi-user Advent privacy: personal letters hide completely for non-admins and localStorage key is user-scoped", () => {
+  const kaylie = { id: "kaylie-account", name: "Kaylie", email: "kaylie@example.test", role: "admin" };
+  assert.equal(privateStateFor(kaylie, kaylie.id).canMigrateLegacyPhotos, true);
+  assert.equal(privateStateFor(kaylie, "").canMigrateLegacyPhotos, false);
+  assert.equal(privateStateFor(kaylie, "another-id").canMigrateLegacyPhotos, false);
+  const guest = privateStateFor({ ...kaylie, role: "user" }, kaylie.id);
+  assert.equal(guest.canMigrateLegacyPhotos, false);
+  assert.equal(guest.personalLetters, undefined);
+  assert.equal(privateStateFor(kaylie, kaylie.id).personalLetters, ADVENT_LETTERS);
+
+  assert.equal(adventStorageKey("user-1"), "niks-advent-opened:user-1");
+  assert.notEqual(adventStorageKey("user-1"), adventStorageKey("user-2"));
 });

@@ -9,7 +9,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { advent3DPositions, treeRadiusAtY } from "@/lib/advent-3d";
 import { isDayUnlocked } from "@/lib/advent-logic";
-import { ADVENT_LETTERS } from "@/lib/advent-letters";
+import type { PersonalLetter } from "@/lib/types";
 import { createOrnamentFactory } from "@/lib/ornament-3d";
 import { useI18n } from "@/lib/i18n";
 
@@ -18,6 +18,7 @@ export function AdventTree3D({
   openedSet,
   glowDays,
   paused = false,
+  personalLetters,
   onSelectDay,
   footer,
   fallback,
@@ -26,6 +27,7 @@ export function AdventTree3D({
   openedSet: Set<number>;
   glowDays: Set<number>;
   paused?: boolean;
+  personalLetters?: Partial<Record<number, PersonalLetter>>;
   onSelectDay: (day: number) => void;
   footer?: React.ReactNode;
   fallback: React.ReactNode;
@@ -618,7 +620,7 @@ export function AdventTree3D({
 
           let readyGroup: InstanceType<typeof THREE.Group> | undefined;
           if (!isTopper) {
-            readyGroup = factory.buildReadyGift(!!ADVENT_LETTERS[s.day]);
+            readyGroup = factory.buildReadyGift(Boolean(personalLetters?.[s.day]));
             readyGroup.rotation.y = faceAngle;
             group.add(readyGroup);
           }

@@ -1,6 +1,9 @@
 "use client";
 
+import { saveSettings } from "./state-actions";
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CheckWrites } from "@/lib/check-writes";
 import type { Scope } from "@/lib/defaults";
 import { dateKey, dayIndex, parseKey, weekOf } from "@/lib/dates";
 import { streak as calcStreak } from "@/lib/habits";
@@ -8,7 +11,7 @@ import { LangProvider, useI18n } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { statusBarColor, type ThemePref } from "@/lib/theme-logic";
 import { QUICK_MOODS, moodName } from "@/lib/moods";
-import type { Mutate, State } from "@/lib/types";
+import type { HistoryData, Mutate, State } from "@/lib/types";
 import { G, MoodBlob } from "./art";
 import { Ring, Sheet, api } from "./ui";
 import RoutineView from "./RoutineView";
@@ -19,10 +22,10 @@ import { Cat, mascotSays } from "./Mascot";
 import { ChaletBackdrop, ChristmasParty, GarlandCanopy, GiftRibbon, HeroChristmasArt, HolidayLogo, Snowfall } from "./Christmas";
 import { AdventCard, AdventModal } from "./Advent";
 import {
-  ADVENT_STORAGE_KEY,
   adventCurrentDay,
   adventRoutineGlowDays,
   adventSeasonYear,
+  adventStorageKey,
   daysUntilAdvent,
   isAdventPreviewParam,
   mergeAdventMaps,
@@ -75,8 +78,6 @@ function App() {
     try {
       setAdventPreview(new URLSearchParams(location.search).get("advent"));
       setMusicScopeState(getMusicScope());
-      const raw = localStorage.getItem(ADVENT_STORAGE_KEY);
-      if (raw) setLocalAdvent(sanitizeAdventOpened(JSON.parse(raw)));
     } catch {}
     const onVisible = () => {
       if (document.visibilityState === "visible") setDayStamp(dateKey());
@@ -84,6 +85,18 @@ function App() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
+
+  const currentUserId = state?.user.id;
+  useEffect(() => {
+    syncedOffline.current = false;
+    if (!currentUserId) return;
+    try {
+      const raw = localStorage.getItem(adventStorageKey(currentUserId));
+      setLocalAdvent(raw ? sanitizeAdventOpened(JSON.parse(raw)) : {});
+    } catch {
+      setLocalAdvent({});
+    }
+  }, [currentUserId]);
 
   useEffect(() => {
     if (!xmas) musicBox.pause();
@@ -106,33 +119,53 @@ function App() {
     return () => clearTimeout(t);
   }, [party]);
 
-  const refresh = useCallback(async () => {
-    const res = await fetch("/api/state");
-    if (res.status === 401) {
-      window.location.href = "/sign-in";
-      return;
-    }
-    if (!res.ok) throw new Error(tr("Không tải được dữ liệu", "Couldn't load your data"));
-    setState(await res.json());
-  }, [tr]);
-
-  useEffect(() => { refresh().catch((e) => setError(e.message)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const historyCursor = useRef<string | null>(null);
+  const bootChecksFrom = useRef("");
+  const pageRead = useRef<Promise<void> | null>(null);
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    // Có bản mới: service worker mới tự kích hoạt, tải lại trang một lần để dùng ngay
-    const hadController = !!navigator.serviceWorker.controller;
-    let reloaded = false;
-    const onChange = () => { if (hadController && !reloaded) { reloaded = true; window.location.reload(); } };
-    navigator.serviceWorker.addEventListener("controllerchange", onChange);
-    let reg: ServiceWorkerRegistration | undefined;
-    navigator.serviceWorker.register("/sw.js").then((r) => { reg = r; r.update().catch(() => {}); }).catch(() => {});
-    // Mở lại app từ nền (iPhone giữ app trong bộ nhớ) cũng kiểm tra bản mới
-    const onVisible = () => { if (document.visibilityState === "visible") reg?.update().catch(() => {}); };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      navigator.serviceWorker.removeEventListener("controllerchange", onChange);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
+    let active = true;
+    Promise.all([
+      api("/api/state", "GET"),
+      api(`/api/history?today=${dateKey()}`, "GET"),
+    ]).then(([core, history]) => {
+      if (!active) return;
+      historyCursor.current = history.before;
+      bootChecksFrom.current = history.checksFrom;
+      setState({ ...core, checks: history.checks, moods: history.moods, skin: history.skin });
+    }).catch((e) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, []);
+
+  const loadOlder = useCallback(async (until?: string) => {
+    try {
+      while (historyCursor.current && (!until || until < historyCursor.current)) {
+        if (!pageRead.current) {
+          const before = historyCursor.current;
+          pageRead.current = api(`/api/history?before=${before}`, "GET").then((page: HistoryData & { before: string | null }) => {
+            historyCursor.current = page.before;
+            setState((prev) => {
+              if (!prev) return prev;
+              const productIds = new Set(prev.products.map((p) => p.id));
+              const olderChecks: State["checks"] = {};
+              for (const [day, entries] of Object.entries(page.checks)) {
+                if (day >= bootChecksFrom.current) continue;
+                const valid = Object.entries(entries).filter(([key]) => productIds.has(key.split(":")[2]));
+                if (valid.length) olderChecks[day] = Object.fromEntries(valid);
+              }
+              return {
+                ...prev, checks: { ...olderChecks, ...prev.checks },
+                moods: { ...page.moods, ...prev.moods }, skin: { ...page.skin, ...prev.skin },
+              };
+            });
+          }).finally(() => { pageRead.current = null; });
+        }
+        await pageRead.current;
+      }
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return false;
+    }
   }, []);
   useEffect(() => {
     if (!toastMsg) return;
@@ -162,13 +195,46 @@ function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /** Gửi thay đổi lên server rồi tải lại state. */
-  const mutate: Mutate = useCallback(async (label, fn) => {
-    setBusy(label);
-    try { await fn(); await refresh(); setError(null); return true; }
-    catch (e: any) { setError(e.message); return false; }
-    finally { setBusy(null); }
-  }, [refresh]);
+  const mutations = useRef(Promise.resolve());
+  const mutate: Mutate = useCallback((label, fn) => {
+    const result = mutations.current.then(async () => {
+      setBusy(label);
+      try {
+        const apply = await fn();
+        setState((prev) => prev ? apply(prev) : prev);
+        setError(null);
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        return false;
+      } finally {
+        setBusy(null);
+      }
+    });
+    mutations.current = result.then(() => {});
+    return result;
+  }, []);
+  const checks = useRef(new CheckWrites());
+  function writeCheck(date: string, scope: Scope, sectionKey: string, productId: string, done: boolean, previous: boolean) {
+    const key = `${scope}:${sectionKey}:${productId}`;
+    function apply(value: boolean) {
+      setState((prev) => {
+        if (!prev || !prev.products.some((p) => p.id === productId)) return prev;
+        const day = { ...prev.checks[date] };
+        if (value) day[key] = true;
+        else delete day[key];
+        return { ...prev, checks: { ...prev.checks, [date]: day } };
+      });
+    }
+    apply(done);
+    void checks.current.write(`${date}:${key}`, previous, done,
+      () => api("/api/checks", "POST", { date, scope, sectionKey, productId, done }),
+      (confirmed) => {
+        apply(confirmed);
+        haptic("warn");
+        setToastMsg(tr("Chưa lưu được — kiểm tra mạng nhé", "Couldn't save — check your connection"));
+      });
+  }
 
   const go = (t: Tab) => { if (t !== tab) haptic(); setTab(t); setNavHidden(false); window.scrollTo({ top: 0 }); };
 
@@ -213,14 +279,16 @@ function App() {
     const nextMap = mergeAdventMaps(openedMapRef.current, { [seasonYear]: [day] });
     openedMapRef.current = nextMap;
     setLocalAdvent(nextMap);
-    try { localStorage.setItem(ADVENT_STORAGE_KEY, JSON.stringify(nextMap)); } catch {}
+    if (currentUserId) {
+      try { localStorage.setItem(adventStorageKey(currentUserId), JSON.stringify(nextMap)); } catch {}
+    }
     setState((prev) => (prev ? { ...prev, settings: { ...prev.settings, adventOpened: nextMap } } : prev));
     fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ adventOpened: nextMap }),
     }).catch(() => {});
-  }, [isPreviewMode, seasonYear]);
+  }, [isPreviewMode, seasonYear, currentUserId]);
 
   if (error && !state) return <div className="boot"><img src="/icons/icon-192.png" alt="" /><p>{tr("Không tải được dữ liệu", "Couldn't load your data")}: {error}</p></div>;
   if (!state) return <div className="boot"><img src="/icons/icon-192.png" alt="" className="pulse" /><p>{tr("Đang tải Niks…", "Loading Niks…")}</p></div>;
@@ -263,10 +331,10 @@ function App() {
             goProgress={() => go("progress")}
           />
         )}
-        {tab === "routine" && <RoutineView state={state} setState={setState} mutate={mutate} target={routineTarget} clearTarget={() => setRoutineTarget(null)} toast={setToastMsg} celebrate={celebrate} />}
-        {tab === "progress" && <ProgressView state={state} />}
+        {tab === "routine" && <RoutineView state={state} writeCheck={writeCheck} mutate={mutate} target={routineTarget} clearTarget={() => setRoutineTarget(null)} toast={setToastMsg} celebrate={celebrate} />}
+        {tab === "progress" && <HistoryProgress state={state} loadOlder={loadOlder} />}
         {tab === "shelf" && <ShelfView state={state} mutate={mutate} toast={setToastMsg} />}
-        {tab === "mood" && <MoodView state={state} mutate={mutate} preselect={moodPick} clearPreselect={() => setMoodPick(null)} toast={setToastMsg} goProgress={() => go("progress")} />}
+        {tab === "mood" && <MoodView loadOlder={loadOlder} state={state} mutate={mutate} preselect={moodPick} clearPreselect={() => setMoodPick(null)} toast={setToastMsg} goProgress={() => go("progress")} />}
       </main>
 
       <nav className={`tabbar ${navHidden ? "hide" : ""}`} aria-label={tr("Điều hướng chính", "Main navigation")}
@@ -303,6 +371,7 @@ function App() {
           openedDays={openedAdventDays}
           glowDays={adventGlowDays}
           isPreview={isPreviewMode}
+          personalLetters={state.personalLetters}
           musicScope={musicScope}
           onOpenDay={openAdventDay}
           onClose={() => setAdventModal({ open: false, day: null })}
@@ -324,6 +393,21 @@ function App() {
       {error && <div className="saving err">{error}</div>}
     </div>
   );
+}
+
+function HistoryProgress({ state, loadOlder }: { state: State; loadOlder: () => Promise<boolean> }) {
+  const { tr } = useI18n();
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    if (status !== "loading") return;
+    let active = true;
+    void loadOlder().then((ok) => { if (active) setStatus(ok ? "ready" : "failed"); });
+    return () => { active = false; };
+  }, [loadOlder, status]);
+  if (status === "ready") return <ProgressView state={state} />;
+  return <section className="view" role="status">{status === "failed"
+    ? <button className="pill" onClick={() => setStatus("loading")}>{tr("Thử lại", "Retry loading history")}</button>
+    : tr("Đang tải lịch sử…", "Loading history…")}</section>;
 }
 
 function TabBtn({ on, label, icon, onClick }: { on: boolean; label: string; icon: "home" | "routine" | "progress" | "shelf" | "mood"; onClick: () => void }) {
@@ -627,11 +711,11 @@ function SettingsPanel({
         <p className="small">{tr("Tuần này đang là", "This week is")} <strong>{L.week[weekOf(new Date(), state.settings.cycleStart)]}</strong>.</p>
         <label className="field">{tr("Ngày bắt đầu chu kỳ", "Cycle start date")}
           <input type="date" value={state.settings.cycleStart}
-            onChange={(e) => mutate(tr("chu kỳ", "cycle"), () => api("/api/settings", "PUT", { cycleStart: e.target.value }))} />
+            onChange={(e) => { const cycleStart = e.target.value; mutate(tr("chu kỳ", "cycle"), () => saveSettings({ cycleStart })); }} />
         </label>
         <button className="pill soft" onClick={() => {
           const d = parseKey(state.settings.cycleStart); d.setDate(d.getDate() + 7);
-          mutate(tr("chu kỳ", "cycle"), () => api("/api/settings", "PUT", { cycleStart: dateKey(d) }));
+          mutate(tr("chu kỳ", "cycle"), () => saveSettings({ cycleStart: dateKey(d) }));
         }}>{tr("Đổi sang tuần còn lại", "Switch to the other week")}</button>
       </div>
     </div>
