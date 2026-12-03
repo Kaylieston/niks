@@ -714,8 +714,9 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
 .ph small { font-size: 10.5px; font-weight: 800; color: var(--muted); }
 .ph.is-a img { box-shadow: 0 0 0 3px var(--sky); }
 .ph.is-b img { box-shadow: 0 0 0 3px var(--rose); transform: translateY(-3px); }
-.ph-del { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--rose); color: #fff; font-weight: 800; animation: pop .35s var(--spring); }
-.privacy { margin: 0; font-size: 12px; font-weight: 700; color: #5E6B45; background: var(--sage-2); border-radius: 12px; padding: 8px 10px; line-height: 1.45; }
+.ph-del { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--rose); color: #fff; font-weight: 800; display: grid; place-items: center; animation: pop .35s var(--spring); }
+.privacy { margin: 0; font-size: 12px; font-weight: 700; color: #5E6B45; background: var(--sage-2); border-radius: 12px; padding: 8px 10px; line-height: 1.45; display: flex; align-items: flex-start; gap: 7px; }
+.privacy-ic { flex: none; margin-top: 2px; }
 
 /* ---------- Chế độ Nghi thức hướng dẫn (Guided Ritual Mode) ---------- */
 .ritual-launch {
@@ -976,6 +977,10 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
   flex-wrap: wrap;
 }
 .ritual-tbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 9px 14px;
   border-radius: 999px;
   font-size: 13px;
@@ -1008,6 +1013,10 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
   margin-top: 4px;
 }
 .ritual-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   padding: 15px 20px;
   border-radius: 999px;
@@ -1032,6 +1041,10 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
   color: #162216;
 }
 .ritual-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   font-size: 13px;
   font-weight: 800;
   opacity: .72;

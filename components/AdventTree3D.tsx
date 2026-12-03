@@ -268,7 +268,7 @@ export function AdventTree3D({
         scene.add(hearthLight);
 
         const starLight = new THREE.PointLight(0xffe699, 0.75, 8.5);
-        starLight.position.set(0, 1.96, 0.65);
+        starLight.position.set(0, 1.82, 0.65);
         scene.add(starLight);
 
         const treeGroup = new THREE.Group();
@@ -594,7 +594,7 @@ export function AdventTree3D({
           opacity: 0.35,
         }));
         const starCrossHalo = new THREE.Sprite(starCrossHaloMat);
-        starCrossHalo.position.set(0, 1.76, 0);
+        starCrossHalo.position.set(0, 1.68, 0);
         starCrossHalo.scale.set(1.75, 1.75, 1);
         treeGroup.add(starCrossHalo);
 
@@ -606,7 +606,10 @@ export function AdventTree3D({
 
           const hit = new THREE.Mesh(hitGeo, hitMat);
           hit.userData = { day: s.day };
-          if (isTopper) hit.scale.setScalar(1.45);
+          if (isTopper) {
+            hit.scale.setScalar(1.45);
+            hit.position.y = 0.12;
+          }
           group.add(hit);
           hitMeshes.push(hit);
 
@@ -651,6 +654,7 @@ export function AdventTree3D({
             })),
           );
           glowSprite.scale.set(isTopper ? 1.15 : 0.62, isTopper ? 1.15 : 0.62, 1);
+          if (isTopper) glowSprite.position.y = 0.12;
           group.add(glowSprite);
 
           const beaconHalo = new THREE.Sprite(
@@ -663,6 +667,7 @@ export function AdventTree3D({
             })),
           );
           beaconHalo.scale.set(isTopper ? 0.85 : 0.62, isTopper ? 0.85 : 0.62, 1);
+          if (isTopper) beaconHalo.position.y = 0.12;
           group.add(beaconHalo);
 
           slotNodes.push({
@@ -926,7 +931,7 @@ export function AdventTree3D({
             n.group.scale.setScalar(curS);
 
             if (n.isTopper) {
-              n.ornGroup.rotation.y = tSec * 0.9;
+              n.ornGroup.rotation.y = -treeGroup.rotation.y + Math.sin(tSec * 1.2) * 0.24;
               const sPulse = 1 + 0.1 * Math.sin(tSec * 2.6);
               starCrossHalo.scale.set(1.75 * sPulse, 1.75 * sPulse, 1);
             } else {
@@ -1027,7 +1032,7 @@ export function AdventTree3D({
         {!ready && <div className="advent-3d-loading">{tr("Đang thắp đèn cây thông 3D…", "Lighting your 3D tree…")}</div>}
       </div>
       <div className="advent-3d-hint" aria-hidden="true">
-        {tr("✦ Vuốt ngang để xoay 360° · Chạm quà & món trang trí để mở ✦", "✦ Drag to spin 360° · Tap gifts & ornaments to open ✦")}
+        {tr("✦ Vuốt xoay 360° · Chạm quà để mở ✦", "✦ Drag to spin 360° · Tap gifts to open ✦")}
       </div>
       {footer}
     </div>

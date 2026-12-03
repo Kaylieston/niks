@@ -2,6 +2,7 @@ import React from "react";
 import { GROUP_ICON } from "@/lib/defaults";
 import { MOOD_BY_KEY } from "@/lib/moods";
 import { SKIN_BY_KEY } from "@/lib/skin";
+import { HAIRLINE_ICONS, Icon, type IconName, type IconProps, type IconVariant } from "./icons";
 
 const INK = "#2D3A47";
 
@@ -88,30 +89,24 @@ export function SkinFace({ skin, size = 48, className }: { skin: string; size?: 
   );
 }
 
-/** Nét vẽ icon đơn giản cho thanh tab & nút */
-export const Glyph = {
-  home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />,
-  routine: <><circle cx="6" cy="6" r="2.2" /><circle cx="6" cy="18" r="2.2" /><path d="M6 8.5v7M11 6h9M11 12h9M11 18h9" /></>,
-  shelf: <><rect x="5" y="9" width="6" height="11" rx="2" /><path d="M7 9V6h2v3" /><rect x="13" y="12" width="7" height="8" rx="2" /><path d="M14 12v-2h5v2" /></>,
-  mood: <><path d="M12 3.5c5 0 8.5 3.6 8.5 8.3S17 20.5 12 20.5 3.5 16.5 3.5 11.8 7 3.5 12 3.5z" /><path d="M9 10.5v.5M15 10.5v.5M9 14.5q3 2.5 6 0" /></>,
-  plus: <path d="M12 5v14M5 12h14" />,
-  gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></>,
-  edit: <path d="M4 20h4L19 9l-4-4L4 16v4z" />,
-  prev: <path d="M15 6l-6 6 6 6" />,
-  next: <path d="M9 6l6 6-6 6" />,
-  check: <path d="M5 12l5 5 9-10" />,
-  search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
-  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
-  close: <path d="M6 6l12 12M18 6L6 18" />,
-  progress: <><path d="M4 20V10M10 20V5M16 20v-7M22 20H2" /><path d="M14.5 4.5l2 2 3.5-3.5" /></>,
-  globe: <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.4 3.6 8.5s-1 6.1-3.6 8.5c-2.6-2.4-3.6-5.4-3.6-8.5s1-6.1 3.6-8.5z" /></>,
-  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
-  swap: <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
-  trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />,
-};
-export function G({ name, size = 22, width = 2 }: { name: keyof typeof Glyph; size?: number; width?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{Glyph[name]}</svg>
-  );
+/** Bộ icon UI Hairline (https://hairlineui.com/icons, MIT) cho thanh tab & nút */
+export { HAIRLINE_ICONS as Glyph, Icon, type IconName, type IconProps, type IconVariant };
+
+export function G({
+  name,
+  size = 20,
+  width: _width,
+  variant,
+  active,
+  className,
+}: {
+  name: IconName;
+  size?: number;
+  width?: number;
+  variant?: IconVariant;
+  active?: boolean;
+  className?: string;
+}) {
+  void _width;
+  return <Icon name={name} size={size} variant={variant} active={active} className={className} />;
 }

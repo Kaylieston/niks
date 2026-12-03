@@ -62,12 +62,12 @@ export function advent3DPositions(): Ornament3DSlot[] {
     });
   }
 
-  // Ngày 25: Ngôi Sao Bê-lem toả sáng ngay đỉnh cây
+  // Ngày 25: Ngôi Sao Bê-lem toả sáng ngay đỉnh cây (phần lõm đáy ngôi sao ôm trọn chóp thông y ≈ 1.57)
   slots.push({
     day: 25,
     ornament: "bethlehem",
     x: 0,
-    y: 1.76,
+    y: 1.56,
     z: 0,
     color: 0xffe699,
     emissive: 0xd99b26,

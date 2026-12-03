@@ -13,6 +13,7 @@ import { musicBox, useMusicBox, type MusicScope } from "@/lib/music-box";
 import { haptic } from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { AdventTree3D } from "./AdventTree3D";
+import { G } from "./art";
 
 /* ================= 5 NGỌN NẾN MÙA VỌNG ================= */
 export function AdventWreathSvg({ lit, compact }: { lit: 0 | 1 | 2 | 3 | 4 | 5; compact?: boolean }) {
@@ -689,9 +690,11 @@ export function AdventModal({
               aria-label={soundOn ? tr("Tắt nhạc chuông", "Mute chimes") : tr("Bật nhạc chuông", "Enable chimes")}
               onClick={toggleSound}
             >
-              {soundOn ? "🔔" : "🔕"}
+              {soundOn ? <G name="bell" size={18} /> : <G name="bellOff" size={18} />}
             </button>
-            <button ref={closeBtnRef} type="button" className="advent-ibtn" aria-label={tr("Đóng", "Close")} onClick={onClose}>✕</button>
+            <button ref={closeBtnRef} type="button" className="advent-ibtn" aria-label={tr("Đóng", "Close")} onClick={onClose}>
+              <G name="close" size={18} />
+            </button>
           </div>
         </div>
 
@@ -739,7 +742,7 @@ export function AdventModal({
             aria-label={music.playing ? tr("Tạm dừng hộp nhạc", "Pause music box") : tr("Phát hộp nhạc Giáng Sinh", "Play Christmas music box")}
             onClick={toggleMusic}
           >
-            {music.playing ? "❚❚" : "▶"}
+            {music.playing ? <G name="pause" size={17} variant="solid" /> : <G name="play" size={17} variant="solid" />}
           </button>
           <div className="music-info">
             <span className="music-lbl">{music.playing ? tr("Đang phát hộp nhạc ♪", "Music box playing ♪") : tr("Hộp nhạc Giáng Sinh", "Christmas music box")}</span>
@@ -751,7 +754,7 @@ export function AdventModal({
             aria-label={tr("Chuyển bài tiếp theo", "Next carol")}
             onClick={skipCarol}
           >
-            ⏭
+            <G name="skipNext" size={17} variant="solid" />
           </button>
         </div>
 
@@ -828,7 +831,9 @@ export function AdventModal({
               <span className="reveal-badge">
                 {tr(`Ngày ${activeItem.day}/12`, `Dec ${activeItem.day}`)} · {lang === "en" ? ADVENT_WEEKS[activeItem.week].en : ADVENT_WEEKS[activeItem.week].vi}
               </span>
-              <button ref={revealCloseRef} type="button" className="advent-ibtn sm" aria-label={tr("Quay lại", "Back")} onClick={() => setSelectedDay(null)}>✕</button>
+              <button ref={revealCloseRef} type="button" className="advent-ibtn sm" aria-label={tr("Quay lại", "Back")} onClick={() => setSelectedDay(null)}>
+                <G name="close" size={15} />
+              </button>
             </div>
 
             <div className={`reveal-orn ${glowDays.has(activeItem.day) ? "has-glow" : ""}`}>
@@ -855,14 +860,14 @@ export function AdventModal({
                   disabled={activeIdx <= 0}
                   onClick={() => { haptic("light"); setSelectedDay(sortedOpened[activeIdx - 1]); }}
                 >
-                  ← {activeIdx > 0 ? tr(`Ngày ${sortedOpened[activeIdx - 1]}`, `Day ${sortedOpened[activeIdx - 1]}`) : ""}
+                  <G name="arrowLeft" size={15} /> {activeIdx > 0 ? tr(`Ngày ${sortedOpened[activeIdx - 1]}`, `Day ${sortedOpened[activeIdx - 1]}`) : ""}
                 </button>
                 <button
                   type="button"
                   disabled={activeIdx >= sortedOpened.length - 1}
                   onClick={() => { haptic("light"); setSelectedDay(sortedOpened[activeIdx + 1]); }}
                 >
-                  {activeIdx < sortedOpened.length - 1 ? tr(`Ngày ${sortedOpened[activeIdx + 1]}`, `Day ${sortedOpened[activeIdx + 1]}`) : ""} →
+                  {activeIdx < sortedOpened.length - 1 ? tr(`Ngày ${sortedOpened[activeIdx + 1]}`, `Day ${sortedOpened[activeIdx + 1]}`) : ""} <G name="arrow" size={15} />
                 </button>
               </div>
             )}

@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { MIN_RITUAL_SECONDS, clampRitualSeconds, firstUncheckedIndex, formatRitualTime, planRitualStep } from "@/lib/ritual";
 import { useTheme } from "@/lib/theme";
 import type { Product, Step } from "@/lib/types";
-import { ProductArt, productLook } from "./art";
+import { G, ProductArt, productLook } from "./art";
 import { Cat } from "./Mascot";
 
 type TimerState = "idle" | "running" | "paused" | "done";
@@ -313,7 +313,7 @@ export function RitualMode({
               aria-label={soundOn ? tr("Tắt chuông báo", "Mute ritual chime") : tr("Bật chuông báo", "Enable ritual chime")}
               onClick={toggleSound}
             >
-              {soundOn ? "🔔" : "🔕"}
+              {soundOn ? <G name="bell" size={18} /> : <G name="bellOff" size={18} />}
             </button>
             <button
               ref={closeBtnRef}
@@ -322,7 +322,7 @@ export function RitualMode({
               aria-label={tr("Đóng nghi thức", "Close ritual")}
               onClick={onClose}
             >
-              ✕
+              <G name="close" size={18} />
             </button>
           </div>
         </div>
@@ -395,30 +395,36 @@ export function RitualMode({
             −15s
           </button>
           <button type="button" className="ritual-tbtn main" onClick={toggleTimer}>
-            {timerState === "running"
-              ? tr("❚❚ Tạm dừng", "❚❚ Pause")
-              : timerState === "paused"
-                ? tr("▶ Tiếp tục", "▶ Resume")
-                : timerState === "done"
-                  ? tr("↺ Hẹn lại", "↺ Again")
-                  : tr("▶ Bắt đầu hẹn giờ", "▶ Start timer")}
+            {timerState === "running" ? (
+              <><G name="pause" size={15} variant="solid" />{tr("Tạm dừng", "Pause")}</>
+            ) : timerState === "paused" ? (
+              <><G name="play" size={15} variant="solid" />{tr("Tiếp tục", "Resume")}</>
+            ) : timerState === "done" ? (
+              <><G name="reset" size={15} />{tr("Hẹn lại", "Again")}</>
+            ) : (
+              <><G name="play" size={15} variant="solid" />{tr("Bắt đầu hẹn giờ", "Start timer")}</>
+            )}
           </button>
           <button type="button" className="ritual-tbtn" onClick={() => adjustTime(30)}>+30s</button>
           {(timerState === "paused" || timerState === "done") && (
-            <button type="button" className="ritual-tbtn" onClick={resetTimer} aria-label={tr("Đặt lại thời gian", "Reset timer")}>↺</button>
+            <button type="button" className="ritual-tbtn" onClick={resetTimer} aria-label={tr("Đặt lại thời gian", "Reset timer")}>
+              <G name="reset" size={15} />
+            </button>
           )}
         </div>
 
         {/* Nút xác nhận nhẹ nhàng — chờ Kaylie chạm */}
         <div className="ritual-footer">
           <button type="button" className={`ritual-next ${timerState === "done" ? "is-ready" : ""}`} onClick={finishStep}>
-            {isLast
-              ? tr("✨ Hoàn thành nghi thức", "✨ Finish ritual")
-              : tr("✓ Xong → Bước tiếp theo", "✓ Done → Next step")}
+            {isLast ? (
+              tr("✨ Hoàn thành nghi thức", "✨ Finish ritual")
+            ) : (
+              <><G name="check" size={16} />{tr("Xong · Bước tiếp theo", "Done · Next step")}<G name="arrow" size={16} /></>
+            )}
           </button>
           {safeIdx > 0 && (
             <button type="button" className="ritual-back-link" onClick={() => { haptic("light"); loadStep(safeIdx - 1); }}>
-              ← {tr("Quay lại bước trước", "Back to previous step")}
+              <G name="arrowLeft" size={15} />{tr("Quay lại bước trước", "Back to previous step")}
             </button>
           )}
         </div>

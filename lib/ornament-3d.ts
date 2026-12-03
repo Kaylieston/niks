@@ -100,11 +100,17 @@ export function createOrnamentFactory(
   const tinyDotGeo = track(new THREE.SphereGeometry(0.015, 8, 8));
   const flameGeo = track(new THREE.ConeGeometry(0.028, 0.075, 10));
 
-  const makeStarGeo = (points: number, outerR: number, innerR: number, depth: number) => {
+  const makeStarGeo = (
+    points: number,
+    outerR: number,
+    innerR: number,
+    depth: number,
+    anchor: "center" | "bottomNotch" = "center",
+  ) => {
     const shape = new THREE.Shape();
     for (let i = 0; i < points * 2; i++) {
       const rad = i % 2 === 0 ? outerR : innerR;
-      const ang = (i * Math.PI) / points - Math.PI / 2;
+      const ang = (i * Math.PI) / points + Math.PI / 2;
       const sx = Math.cos(ang) * rad;
       const sy = Math.sin(ang) * rad;
       if (i === 0) shape.moveTo(sx, sy);
@@ -118,7 +124,11 @@ export function createOrnamentFactory(
       bevelSize: depth * 0.2,
       bevelSegments: 2,
     });
-    geo.center();
+    if (anchor === "bottomNotch") {
+      geo.translate(0, innerR, -depth / 2);
+    } else {
+      geo.center();
+    }
     return track(geo);
   };
 
@@ -158,7 +168,7 @@ export function createOrnamentFactory(
 
   const star5Geo = makeStarGeo(5, 0.145, 0.064, 0.036);
   const miniStarGeo = makeStarGeo(5, 0.055, 0.024, 0.018);
-  const bethlehemGeo = makeStarGeo(5, 0.3, 0.125, 0.058);
+  const bethlehemGeo = makeStarGeo(5, 0.3, 0.125, 0.058, "bottomNotch");
   const heartGeo = makeHeartGeo();
   const crescentGeo = makeCrescentGeo();
 

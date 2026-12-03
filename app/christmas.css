@@ -1185,6 +1185,9 @@ body[data-theme="xmas"] .toast {
   border-top: 1px solid rgba(229, 181, 92, .4);
 }
 .reveal-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: transparent;
   border: none;
   font-size: 13px;
@@ -1305,6 +1308,9 @@ body[data-theme="xmas"] .ritual-launch-time {
   font-size: 11px;
   font-weight: 700;
   color: #FFE699;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .advent-tree-candles.is-3d-candles {
   margin-top: 2px;
