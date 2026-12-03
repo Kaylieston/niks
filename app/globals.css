@@ -22,12 +22,16 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--cream); color: var(--ink); }
+html, body { margin: 0; background: var(--cream); color: var(--ink); touch-action: pan-x pan-y; }
+:where(button, a, label, [role="button"]) { touch-action: pan-x pan-y; }
 /* iPhone: thanh trạng thái trong suốt (black-translucent) → phủ màu kem để nội dung cuộn không lộ dưới giờ/pin */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--cream); z-index: 30; pointer-events: none; }
 body { font-family: var(--body); font-size: 15px; -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 button:disabled { opacity: .35; cursor: default; }
+[data-haptic-trigger] { position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; border-radius: inherit; cursor: inherit; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
+[data-haptic-trigger] > input[switch] { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }
+button:disabled > [data-haptic-trigger], [aria-disabled="true"] > [data-haptic-trigger] { pointer-events: none; }
 input, select, textarea { font: inherit; color: var(--ink); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2.5px solid var(--rose); outline-offset: 2px; }
 h1, h2, h3 { margin: 0; }
@@ -286,7 +290,7 @@ h1, h2, h3 { margin: 0; }
 .mb[aria-pressed="true"] { background: var(--cream-2); color: var(--ink); }
 .mb[aria-pressed="true"] svg { animation: boing .6s var(--spring) forwards; }
 @keyframes boing { 0% { transform: scale(1); } 30% { transform: scale(1.25, .8); } 60% { transform: scale(.9, 1.12); } 100% { transform: scale(1.08); } }
-textarea { width: 100%; min-height: 70px; resize: vertical; background: var(--cream); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 12px; font-size: 15px; font-weight: 600; line-height: 1.5; }
+textarea { width: 100%; min-height: 70px; resize: vertical; background: var(--cream); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 12px; font-size: 16px; font-weight: 600; line-height: 1.5; }
 .donutwrap { display: flex; gap: 14px; align-items: center; }
 .donut { flex: none; width: 150px; height: 150px; position: relative; }
 .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -309,7 +313,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; background: var(--cr
 .section-head { padding: 8px 4px 0; }
 .section-head h2 { font-family: var(--display); font-weight: 700; font-size: 22px; }
 .section-head p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); font-weight: 600; }
-.date-input { background: var(--cream); border: 1.5px solid var(--line); border-radius: 999px; padding: 9px 12px; font-weight: 700; font-size: 14px; }
+.date-input { background: var(--cream); border: 1.5px solid var(--line); border-radius: 999px; padding: 9px 12px; font-weight: 700; font-size: 16px; }
 
 /* ---------- thanh tab ---------- */
 .tabbar {
@@ -1066,11 +1070,11 @@ body[data-sky="pm"] .mascot.sleepy .cat-z text { fill: var(--cream); }
 .auth-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
 .auth-hero h1 { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.15; }
 .auth-form .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
-.auth-form input { width: 100%; border: 1.5px solid var(--line); background: var(--cream); border-radius: 14px; padding: 11px 13px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.auth-form input { width: 100%; border: 1.5px solid var(--line); background: var(--cream); border-radius: 14px; padding: 11px 13px; font-size: 16px; font-weight: 700; color: var(--ink); }
 .auth-form input[readonly] { opacity: .75; }
 .auth-err { margin: 0; font-size: 13px; font-weight: 800; color: var(--rose); background: var(--blush-2); border-radius: 12px; padding: 9px 12px; }
 .auth-wrap .foot a { color: var(--rose); text-decoration: none; }
-.invite-box input { width: 100%; border: 1.5px dashed var(--rose); background: var(--cream); border-radius: 12px; padding: 9px 11px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.invite-box input { width: 100%; border: 1.5px dashed var(--rose); background: var(--cream); border-radius: 12px; padding: 9px 11px; font-size: 16px; font-weight: 700; color: var(--ink); }
 .invite-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .invite-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--cream); }
 .invite-row b { font-size: 14px; display: block; }
