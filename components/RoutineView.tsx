@@ -1,6 +1,6 @@
 "use client";
 
-import { saveFocus, saveSection, copyWeek } from "./state-actions";
+import { useStateActions } from "./state-actions";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -417,6 +417,7 @@ function ScheduleEditor({ scope, setScope, initialWeek, initialDay, state, mutat
   scope: Scope; setScope: (s: Scope) => void; initialWeek: "A" | "B"; initialDay: number;
   state: State; mutate: Mutate; toast: (m: string) => void; onDone: () => void;
 }) {
+  const { saveFocus, saveSection, copyWeek } = useStateActions();
   const { tr, L } = useI18n();
   const [week, setWeek] = useState<"A" | "B">(initialWeek);
   const [day, setDay] = useState(initialDay);

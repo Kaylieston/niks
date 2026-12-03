@@ -1,7 +1,8 @@
 import { test, expect } from './fixtures';
 
 test('signed out homepage reaches sign in @smoke', async ({ page }) => {
-  await page.goto('/');
+  const response = await page.goto('/');
+  expect(response?.headers()['content-security-policy']).toMatch(/script-src[^;]+nonce-/);
   await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
 });
 

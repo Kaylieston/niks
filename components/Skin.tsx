@@ -1,6 +1,6 @@
 "use client";
 
-import { saveSkin, deleteLog } from "./state-actions";
+import { useStateActions } from "./state-actions";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { dateKey, parseKey } from "@/lib/dates";
@@ -11,6 +11,7 @@ import { SkinFace } from "./art";
 
 /** "Da hôm nay thế nào?" — chọn tình trạng da + ghi chú nhỏ cho một ngày */
 export function SkinCheck({ state, mutate, date, toast }: { state: State; mutate: Mutate; date: string; toast: (m: string) => void }) {
+  const { saveSkin, deleteLog } = useStateActions();
   const { tr, lang } = useI18n();
   const saved = state.skin[date];
   const [tags, setTags] = useState<string[]>(saved?.tags ?? []);

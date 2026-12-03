@@ -62,10 +62,28 @@ export async function deletePhoto(id: string, userId: string) {
   });
 }
 
+export async function deleteAccountPhotos(userId: string) {
+  if (!userId) return;
+  await run("readwrite", (store) => {
+    const request = store.index("userId").openCursor(userId);
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      cursor.delete();
+      cursor.continue();
+    };
+    return request;
+  });
+}
+
 /** Thu nhỏ ảnh (cạnh dài 1080px) rồi lưu */
 export async function addPhoto(file: File, date: string, userId: string): Promise<Photo> {
   if (!userId) throw new Error("Missing photo owner");
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || file.size > 20 * 1024 * 1024) {
+    throw new Error("Unsupported photo");
+  }
   const img = await loadImage(file);
+  if (img.naturalWidth * img.naturalHeight > 50_000_000) throw new Error("Photo dimensions exceed limit");
   const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
   const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
   const canvas = document.createElement("canvas");

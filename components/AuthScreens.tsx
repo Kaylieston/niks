@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { announceAccountChange } from "@/lib/account-events";
 import { authClient } from "@/lib/auth-client";
 import { haptic } from "@/lib/haptics";
 import { LangProvider, useI18n } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import type { AppUser } from "@/lib/types";
 import { Cat } from "./Mascot";
-import { api } from "./ui";
+import { useAccountApi } from "./ui";
 
 export function SignInPageView() {
   return (
@@ -76,6 +76,7 @@ function SignInInner() {
         return;
       }
       haptic("success");
+      announceAccountChange();
       window.location.href = "/";
     } catch {
       haptic("warn");
@@ -132,17 +133,14 @@ function SignInInner() {
 type InviteCheckState =
   | { status: "loading" }
   | { status: "invalid"; reason: string }
-  | { status: "valid"; emailLocked: boolean; email: string | null };
+  | { status: "valid"; emailLocked: boolean };
 
 function SignUpInner() {
   const { tr } = useI18n();
   const { xmas } = useTheme();
-  const params = useSearchParams();
-  const code = (params.get("code") ?? "").trim();
-
-  const [check, setCheck] = useState<InviteCheckState>(
-    code ? { status: "loading" } : { status: "invalid", reason: "not_found" }
-  );
+  const [code, setCode] = useState<string | null>(null);
+  const [check, setCheck] = useState<InviteCheckState>({ status: "loading" });
+  const [proof, setProof] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -150,18 +148,30 @@ function SignUpInner() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
+    if (code !== null) return;
+    const url = new URL(window.location.href);
+    const nextCode = new URLSearchParams(url.hash.slice(1)).get("code") ?? url.searchParams.get("code") ?? "";
+    setCode(nextCode.trim());
+  }, [code]);
+
+  useEffect(() => {
+    if (code === null) return;
+    window.history.replaceState(null, "", "/sign-up");
     if (!code) {
       setCheck({ status: "invalid", reason: "not_found" });
       return;
     }
     let active = true;
-    fetch(`/api/invites/check?code=${encodeURIComponent(code)}`)
+    fetch("/api/invites/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    })
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
         if (data?.valid) {
-          setCheck({ status: "valid", emailLocked: Boolean(data.emailLocked), email: data.email ?? null });
-          if (data.email) setEmail(data.email);
+          setCheck({ status: "valid", emailLocked: Boolean(data.emailLocked) });
         } else {
           setCheck({ status: "invalid", reason: data?.reason ?? "not_found" });
         }
@@ -188,7 +198,7 @@ function SignUpInner() {
       const res = await fetch("/api/invites/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, name: name.trim(), email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({ code, proof: proof.trim(), name: name.trim(), email: email.trim().toLowerCase(), password }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -197,7 +207,8 @@ function SignUpInner() {
         return;
       }
       haptic("success");
-      window.location.href = "/";
+      if (data.signedIn) announceAccountChange();
+      window.location.replace(data.signedIn ? "/" : "/sign-in");
     } catch {
       haptic("warn");
       setErr(tr("Không thể kết nối tới máy chủ.", "Couldn't reach the server."));
@@ -251,12 +262,18 @@ function SignUpInner() {
                 type="email"
                 autoComplete="email"
                 required
-                readOnly={check.emailLocked}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
               />
             </label>
+            {check.emailLocked && (
+              <label className="field">
+                {tr("Mã xác minh gửi qua email", "Verification code sent by email")}
+                <input type="text" required minLength={22} maxLength={22} autoComplete="one-time-code"
+                  value={proof} onChange={(e) => setProof(e.target.value)} />
+              </label>
+            )}
             <label className="field">
               {tr("Mật khẩu (tối thiểu 8 ký tự)", "Password (min 8 characters)")}
               <input
@@ -307,6 +324,7 @@ export function AccountSettingsCard({ user, toast }: { user: AppUser; toast: (m:
         currentPassword: curPw,
         newPassword: newPw,
         revokeOtherSessions: true,
+        fetchOptions: { headers: { "x-niks-account": user.id } },
       });
       if (res.error) {
         setErr(tr("Mật khẩu hiện tại chưa đúng.", "Current password is incorrect."));
@@ -330,8 +348,10 @@ export function AccountSettingsCard({ user, toast }: { user: AppUser; toast: (m:
           if (k === "niks-advent-opened" || k.startsWith("niks-advent-opened:")) localStorage.removeItem(k);
         }
       } catch {}
-      const result = await authClient.signOut();
+      const result = await authClient.signOut({ fetchOptions: { headers: { "x-niks-account": user.id } } });
       if (result.error) throw new Error();
+      announceAccountChange();
+      document.documentElement.dataset.niksLocked = "true";
       window.location.replace("/sign-in");
     } catch {
       toast(tr("Đăng xuất chưa thành công. Hãy thử lại.", "Couldn't sign out. Please try again."));
@@ -378,15 +398,16 @@ export function AccountSettingsCard({ user, toast }: { user: AppUser; toast: (m:
 
 type InviteItem = {
   id: string;
-  code: string;
   email: string | null;
   note: string;
   usedAt: string | null;
+  revokedAt: string | null;
   expiresAt: string;
   usedBy: { id: string; name: string; email: string } | null;
 };
 
 export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
+  const api = useAccountApi();
   const { tr } = useI18n();
   const [invites, setInvites] = useState<InviteItem[]>([]);
   const [email, setEmail] = useState("");
@@ -394,10 +415,10 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [latestUrl, setLatestUrl] = useState<string | null>(null);
 
-  const load = () => {
+  const load = useCallback(() => {
     api("/api/invites", "GET").then(setInvites).catch(() => {});
-  };
-  useEffect(() => { load(); }, []);
+  }, [api]);
+  useEffect(() => { load(); }, [load]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -422,17 +443,6 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
     }
   };
 
-  const copyCode = async (code: string) => {
-    const url = `${window.location.origin}/sign-up?code=${encodeURIComponent(code)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      haptic();
-      toast(tr("Đã sao chép liên kết mời", "Invite link copied"));
-    } catch {
-      setLatestUrl(url);
-    }
-  };
-
   const revoke = async (id: string) => {
     try {
       await api(`/api/invites/${id}`, "DELETE");
@@ -448,7 +458,7 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
   return (
     <div className="card stack-gap">
       <div className="h3">{tr("Mời bạn bè", "Invite friends")}</div>
-      <p className="small">{tr("Tạo liên kết dùng một lần (hiệu lực 7 ngày). Có thể khoá theo email hoặc để trống.", "Create a one-time link (valid 7 days). Lock it to an email or leave blank.")}</p>
+      <p className="small">{tr("Tạo liên kết dùng một lần (hiệu lực 7 ngày). Có thể khoá theo email hoặc để trống.", "Create a one-time link (valid 7 days). For an email-bound invite, the recipient also receives a separate verification code.")}</p>
       <form className="stack-gap auth-form" onSubmit={create}>
         <label className="field">
           {tr("Email người nhận (không bắt buộc)", "Recipient email (optional)")}
@@ -473,13 +483,13 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
         <ul className="invite-list">
           {invites.map((inv) => {
             const used = Boolean(inv.usedAt || inv.usedBy);
-            const expired = !used && new Date(inv.expiresAt).getTime() <= now;
+            const expired = !used && !inv.revokedAt && new Date(inv.expiresAt).getTime() <= now;
             return (
               <li key={inv.id} className="invite-row">
                 <div className="grow">
                   <b>{inv.note || inv.email || tr("Lời mời tự do", "Open invite")}</b>
                   <div className="small">
-                    {used
+                    {inv.revokedAt ? tr("Đã thu hồi", "Revoked") : used
                       ? tr(`Đã dùng bởi ${inv.usedBy?.name ?? "người dùng"}`, `Used by ${inv.usedBy?.name ?? "user"}`)
                       : expired
                         ? tr("Đã hết hạn", "Expired")
@@ -488,9 +498,8 @@ export function InviteSettingsCard({ toast }: { toast: (m: string) => void }) {
                           : tr("Còn hiệu lực", "Active")}
                   </div>
                 </div>
-                {!used && !expired && (
+                {!used && !expired && !inv.revokedAt && (
                   <div className="row-btns tight">
-                    <button type="button" className="pill soft sm" onClick={() => copyCode(inv.code)}>{tr("Chép", "Copy")}</button>
                     <button type="button" className="pill danger sm" onClick={() => revoke(inv.id)}>{tr("Xoá", "Revoke")}</button>
                   </div>
                 )}

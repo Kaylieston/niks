@@ -53,18 +53,32 @@ export function Sheet({ open, onClose, title, children }: {
   );
 }
 
-export async function api(path: string, method: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 401 && typeof window !== "undefined") {
-    window.location.href = "/sign-in";
-    throw new Error("Phiên đăng nhập đã hết hạn");
-  }
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Lỗi kết nối");
-  return res.json();
+export type AccountApi = (path: string, method: string, body?: unknown) => Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+export const AccountApiContext = React.createContext<AccountApi | null>(null);
+
+export function useAccountApi(): AccountApi {
+  const api = React.useContext(AccountApiContext);
+  if (!api) throw new Error("Missing account boundary");
+  return api;
+}
+
+export function accountApi(accountId: string, getSignal: () => AbortSignal): AccountApi {
+  return async (path, method, body) => {
+    const headers = new Headers({ "x-niks-account": accountId });
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    const res = await fetch(path, {
+      method, headers, signal: getSignal(), cache: "no-store",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status === 401 || res.status === 409) {
+      document.documentElement.dataset.niksLocked = "true";
+      window.location.replace(res.status === 401 ? "/sign-in" : "/");
+      throw new Error("Phiên đăng nhập đã thay đổi");
+    }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Lỗi kết nối");
+    return res.json();
+  };
 }
 
 /** Tiến độ dạng vòng tròn nhỏ */

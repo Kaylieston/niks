@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, isDayIndex, isRoutineSteps, isScope, isWeek, readJson } from "@/lib/api-utils";
+import { apiError, isDayIndex, isRoutineSteps, isScope, isSectionKey, isWeek, readJson } from "@/lib/api-utils";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
 /** Ghi đè toàn bộ các bước của một buổi — dùng cho thêm, bỏ, kéo thả và sửa ghi chú. */
 export async function PUT(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const body = await readJson<{
@@ -15,7 +15,7 @@ export async function PUT(req: NextRequest) {
     key?: unknown;
     steps?: unknown;
   }>(req);
-  if (!body || !isScope(body.scope) || !isWeek(body.week) || !isDayIndex(body.dayIndex) || typeof body.key !== "string" || !body.key.trim() || !isRoutineSteps(body.steps)) {
+  if (!body || !isScope(body.scope) || !isWeek(body.week) || !isDayIndex(body.dayIndex) || !isSectionKey(body.scope, body.key) || !isRoutineSteps(body.steps)) {
     return NextResponse.json({ error: "Dữ liệu buổi không hợp lệ" }, { status: 400 });
   }
 
