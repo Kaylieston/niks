@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { ADVENT_LETTERS } from "../../lib/advent-letters";
+import { TEST_LETTERS } from "../letter-fixture";
 import { test, expect, signInFixture } from "./fixtures";
 
 async function seedDevicePhotos(page: Page, owner: string) {
@@ -58,6 +58,7 @@ test("a shared device shows only owned photos and migrates legacy photos solely 
   expect(await deviceOwners(page)).toEqual({ "before-auth": null, owned: guest.user.id });
 
   await signInFixture(page, { role: "admin", name: "Test Admin" });
+  expect(await (await page.request.get("/api/state")).json()).not.toHaveProperty("personalLetters");
   await progress(page);
   await expect(page.getByText(/Take a bare-face photo|Chụp một ảnh mặt mộc/)).toBeVisible();
   expect(await deviceOwners(page)).toEqual({ "before-auth": null, owned: guest.user.id });
@@ -65,8 +66,8 @@ test("a shared device shows only owned photos and migrates legacy photos solely 
   await signInFixture(page, { id: "e2e-kaylie", role: "admin", name: "Kaylie" });
   const admin = await (await page.request.get("/api/state")).json();
   expect(admin.canMigrateLegacyPhotos).toBe(true);
-  expect(admin.personalLetters[24].bodyEn).toEqual(ADVENT_LETTERS[24].bodyEn);
-  expect(admin.personalLetters[25].bodyVi).toEqual(ADVENT_LETTERS[25].bodyVi);
+  expect(admin.personalLetters[24].bodyEn).toEqual(TEST_LETTERS[24].bodyEn);
+  expect(admin.personalLetters[25].bodyVi).toEqual(TEST_LETTERS[25].bodyVi);
   await progress(page);
   await expect(oldPhoto).toBeVisible();
   await expect(ownedPhoto).toHaveCount(0);
@@ -97,10 +98,54 @@ test("production client chunks omit personal letter content", async () => {
   expect(files.length).toBeGreaterThan(0);
   for (const file of files) {
     const content = await fs.readFile(path.join(dir, file), "utf8");
-    for (const letter of Object.values(ADVENT_LETTERS)) {
+    for (const letter of Object.values(TEST_LETTERS)) {
       for (const paragraph of [...letter.bodyEn, ...letter.bodyVi]) {
         expect(content.includes(paragraph), file).toBe(false);
       }
     }
   }
+});
+
+test("signing out in one tab invalidates the open dashboard in another tab", async ({ dashboard: page }) => {
+  const other = await page.context().newPage();
+  await other.goto("/");
+  await expect(other.getByRole("navigation")).toBeVisible();
+  await page.getByRole("button", { name: /^(Cài đặt|Settings)$/ }).click();
+  await page.getByRole("button", { name: /^(Đăng xuất|Sign out)$/ }).click();
+  await expect(other).toHaveURL(/\/sign-in$/);
+  await expect(other.getByRole("navigation")).toHaveCount(0);
+  await other.close();
+});
+
+test("browser mutations reject a foreign origin and a stale account", async ({ dashboard: page }) => {
+  const state = await (await page.request.get("/api/state")).json();
+  const origin = new URL(page.url()).origin;
+  const data = { cycleStart: "2026-12-01" };
+  expect((await page.request.put("/api/settings", {
+    headers: { origin: "https://foreign.example", "x-niks-account": state.user.id }, data,
+  })).status()).toBe(403);
+  expect((await page.request.put("/api/settings", {
+    headers: { origin, "x-niks-account": "stale-account" }, data,
+  })).status()).toBe(409);
+  await expect(await page.request.put("/api/settings", {
+    headers: { origin, "x-niks-account": state.user.id }, data,
+  })).toBeOK();
+});
+
+test("session and private data stay scoped to the authenticated account", async ({ dashboard: page, request }) => {
+  const response = await request.get("/api/state");
+  expect(response.status()).toBe(401);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect((await page.request.get("/api/invites")).status()).toBe(403);
+  const first = await (await page.request.get("/api/state")).json();
+  const product = first.products[0];
+  await signInFixture(page);
+  const second = await (await page.request.get("/api/state")).json();
+  expect(second.user.id).not.toBe(first.user.id);
+  expect(second.products.some((entry: { id: string }) => entry.id === product.id)).toBe(false);
+  const headers = { origin: new URL(page.url()).origin, "x-niks-account": second.user.id };
+  expect((await page.request.patch("/api/products/" + product.id, { headers, data: { name: "Denied" } })).status()).toBe(404);
+  const auth = await (await page.request.get("/api/auth/get-session")).json();
+  expect(auth.session).not.toHaveProperty("token");
+  expect((await page.request.get("/_next/image?url=%2Ficons%2Ficon-192.png&w=640&q=75")).status()).toBe(404);
 });

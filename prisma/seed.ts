@@ -13,9 +13,13 @@ async function main() {
     return;
   }
 
-  const email = (process.env.SEED_ADMIN_EMAIL || "kaylie@niks.local").trim().toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD || "niks-dev-password";
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD;
   const name = process.env.SEED_ADMIN_NAME || "Kaylie";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length < 12 || password.length > 128) {
+    throw new Error("Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (12–128 characters).");
+  }
+
 
   let user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
@@ -24,7 +28,7 @@ async function main() {
       headers: new Headers({ "x-internal-signup": internalSignupToken() }),
     });
     user = await prisma.user.update({ where: { id: res.user.id }, data: { role: "admin" } });
-    console.log(`Đã tạo tài khoản admin seed: ${email} (mật khẩu: ${password})`);
+    console.log("Created the seed administrator.");
   }
 
   // 1. Sản phẩm
@@ -70,5 +74,5 @@ async function main() {
 }
 
 main()
-  .catch((e) => { console.error(e); process.exit(1); })
+  .catch(() => { console.error("Seed failed. Check configuration and database access."); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());

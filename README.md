@@ -51,7 +51,7 @@ Năm tab ở thanh dưới: **Hôm nay · Lịch trình · Tiến độ · Tủ 
 npm install
 cp .env.example .env          # điền DATABASE_URL
 npx prisma migrate deploy     # tạo bảng từ migration trong repository
-npm run db:seed               # nạp tủ sản phẩm + lịch 2 tuần mặc định
+npm run db:seed               # đặt SEED_ADMIN_EMAIL & SEED_ADMIN_PASSWORD trước
 npm run dev                   # http://localhost:3000
 ```
 
@@ -64,15 +64,19 @@ Service worker và "thêm vào màn hình chính" chỉ chạy trên `https` ho�
 3. Trong Vercel → Settings → Environment Variables, điền:
    - `DATABASE_URL`
    - `BETTER_AUTH_SECRET` (tạo bằng `openssl rand -base64 32`)
-   - `BETTER_AUTH_URL` (`https://niks-eight.vercel.app` — chỉ đặt ở Production, để trống ở Preview)
+   - `BETTER_AUTH_URL` (`https://niks-eight.vercel.app` — đặt URL chính thức ở Production. Ở Preview, dùng URL triển khai được cấp tự động hoặc đặt đúng URL Preview)
 4. Với database đang có dữ liệu, hoàn thành bước thiết lập lịch sử migration ở mục **Cập nhật database** trước khi deploy.
-5. Với database trống, build đầu tiên sẽ tạo schema. Để tạo tài khoản admin và dữ liệu mẫu, đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` rồi chạy `npm run db:seed` trong terminal riêng tư (script in thông tin đăng nhập).
+5. Với database trống, build đầu tiên sẽ tạo schema. Để tạo tài khoản admin và dữ liệu mẫu, đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` rồi chạy `npm run db:seed` trong terminal riêng tư. Mật khẩu phải từ 12 đến 128 ký tự. Script không in mật khẩu.
 
 ## Đăng nhập & mời bạn bè
 
 - Niks dùng **Better Auth** (Email + Mật khẩu) chạy trên chính database Postgres của app, đăng ký theo hình thức **chỉ dành cho người được mời** (invite-only).
 - Tài khoản `admin` có thể tạo liên kết mời dùng một lần (hiệu lực 7 ngày) ngay trong **Cài đặt → Mời bạn bè** hoặc bằng `npx tsx scripts/create-invite.ts`.
 - Người được mời khi tạo tài khoản sẽ nhận sẵn bộ sản phẩm mẫu và lịch 2 tuần cơ bản để dễ chỉnh sửa theo tủ đồ của mình.
+- Liên kết mời chỉ hiển thị khi tạo. Với lời mời khoá email, đặt `RESEND_API_KEY` và `INVITE_FROM_EMAIL` với địa chỉ gửi đã xác minh. Người nhận cần liên kết và mã xác minh gửi riêng qua email. Lời mời mở không cần dịch vụ email.
+- Migration bảo mật giữ lịch sử và các lời mời mở chưa dùng, đồng thời thu hồi lời mời khoá email chưa dùng. Tạo lại những lời mời đã thu hồi sau khi cấu hình email. Chạy migration cùng bản phát hành trong cửa sổ triển khai vì phiên bản cũ cần cột mã mời dạng rõ.
+- Nội dung thư riêng đọc từ `NIKS_PRIVATE_LETTERS` và chỉ được gửi đến tài khoản quản trị có ID `KAYLIE_USER_ID`. Để trống biến nội dung nếu không dùng thư riêng.
+- Dùng hostname khớp origin cấu hình khi đăng nhập. Ngoài Vercel, chỉ đặt `TRUSTED_CLIENT_IP_HEADER` nếu proxy tin cậy ghi đè header đó và chặn truy cập trực tiếp vào máy chủ ứng dụng. Thiết lập HTTPS, HSTS và kiểm tra các header cache tại lớp proxy.
 
 ## Cài lên iPhone
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { saveProduct, deleteProduct } from "./state-actions";
+import { useStateActions } from "./state-actions";
 
 import React, { useMemo, useState } from "react";
 import { GROUPS, STATUS_KEYS, type ProductStatus, type Scope } from "@/lib/defaults";
@@ -133,6 +133,7 @@ export default function ShelfView({ state, mutate, toast }: { state: State; muta
 function ProductDetail({ p, uses, mutate, onEdit, onDeleted }: {
   p: Product; uses: number; mutate: Mutate; onEdit: () => void; onDeleted: () => void;
 }) {
+  const { saveProduct, deleteProduct } = useStateActions();
   const { tr, L, lang } = useI18n();
   const [confirmDel, setConfirmDel] = useState(false);
   const pao = paoInfo(p);
@@ -182,6 +183,7 @@ function ProductDetail({ p, uses, mutate, onEdit, onDeleted }: {
 }
 
 function ProductForm({ initial, mutate, onSaved }: { initial: Partial<Product>; mutate: Mutate; onSaved: (added: boolean) => void }) {
+  const { saveProduct } = useStateActions();
   const { tr, L } = useI18n();
   const [f, setF] = useState<Partial<Product>>({ name: "", note: "", openedAt: "", paoMonths: 0, status: "active", ...initial });
   const scope = (f.scope ?? "face") as Scope;

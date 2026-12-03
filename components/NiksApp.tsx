@@ -1,6 +1,6 @@
 "use client";
 
-import { saveSettings } from "./state-actions";
+import { useStateActions } from "./state-actions";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -14,7 +14,7 @@ import { statusBarColor, type ThemePref } from "@/lib/theme-logic";
 import { QUICK_MOODS, moodName } from "@/lib/moods";
 import type { HistoryData, Mutate, State } from "@/lib/types";
 import { G, MoodBlob } from "./art";
-import { Ring, Sheet, api } from "./ui";
+import { Ring, Sheet, useAccountApi } from "./ui";
 import RoutineView from "./RoutineView";
 import ShelfView, { paoInfo } from "./ShelfView";
 import MoodView from "./MoodView";
@@ -37,6 +37,7 @@ import {
 import { playSnowShimmer } from "@/lib/chimes";
 import { getMusicScope, musicBox, setMusicScope, useMusicBox, type MusicScope } from "@/lib/music-box";
 import { ProfileCard, SkinQuiz, TonightCard } from "./Smart";
+import { AccountBoundary } from "./AccountBoundary";
 import { AccountSettingsCard, InviteSettingsCard } from "./AuthScreens";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
@@ -45,11 +46,12 @@ type Tab = "today" | "routine" | "progress" | "shelf" | "mood";
 const TABS: Tab[] = ["today", "routine", "progress", "shelf", "mood"];
 export type RoutineTarget = { scope: Scope; section: string; nonce: number; ritual?: boolean };
 
-export default function NiksApp() {
-  return <LangProvider><ThemeProvider><App /></ThemeProvider></LangProvider>;
+export default function NiksApp({ accountId }: { accountId: string }) {
+  return <LangProvider><ThemeProvider><AccountBoundary key={accountId} accountId={accountId}><App /></AccountBoundary></ThemeProvider></LangProvider>;
 }
 
 function App() {
+  const api = useAccountApi();
   const { tr } = useI18n();
   const { xmas } = useTheme();
   const [state, setState] = useState<State | null>(null);
@@ -135,7 +137,7 @@ function App() {
       setState({ ...core, checks: history.checks, moods: history.moods, skin: history.skin });
     }).catch((e) => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, []);
+  }, [api]);
 
   const loadOlder = useCallback(async (until?: string) => {
     try {
@@ -167,7 +169,7 @@ function App() {
       setError(err instanceof Error ? err.message : String(err));
       return false;
     }
-  }, []);
+  }, [api]);
   useEffect(() => {
     if (!toastMsg) return;
     const t = setTimeout(() => setToastMsg(null), 2200);
@@ -259,13 +261,9 @@ function App() {
     const mergedDays = mergedAdventMap[seasonYear] ?? [];
     if (mergedDays.some((d) => !serverDays.includes(d))) {
       syncedOffline.current = true;
-      fetch("/api/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ adventOpened: mergedAdventMap }),
-      }).catch(() => { syncedOffline.current = false; });
+      api("/api/settings", "PUT", { adventOpened: mergedAdventMap }).catch(() => { syncedOffline.current = false; });
     }
-  }, [state, isPreviewMode, seasonYear, mergedAdventMap]);
+  }, [api, state, isPreviewMode, seasonYear, mergedAdventMap]);
 
   const openedAdventDays = isPreviewMode ? previewOpened : (mergedAdventMap[seasonYear] ?? []);
   const adventGlowDays = useMemo(
@@ -284,12 +282,8 @@ function App() {
       try { localStorage.setItem(adventStorageKey(currentUserId), JSON.stringify(nextMap)); } catch {}
     }
     setState((prev) => (prev ? { ...prev, settings: { ...prev.settings, adventOpened: nextMap } } : prev));
-    fetch("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adventOpened: nextMap }),
-    }).catch(() => {});
-  }, [isPreviewMode, seasonYear, currentUserId]);
+    api("/api/settings", "PUT", { adventOpened: nextMap }).catch(() => {});
+  }, [api, isPreviewMode, seasonYear, currentUserId]);
 
   if (error && !state) return <div className="boot"><Image src="/icons/icon-192.png" alt="" width={84} height={84} unoptimized /><p>{tr("Không tải được dữ liệu", "Couldn't load your data")}: {error}</p></div>;
   if (!state) return <div className="boot"><Image src="/icons/icon-192.png" alt="" width={84} height={84} unoptimized className="pulse" /><p>{tr("Đang tải Niks…", "Loading Niks…")}</p></div>;
@@ -645,6 +639,7 @@ function SettingsPanel({
   setMusicScope: (s: MusicScope) => void;
   openQuiz: () => void;
 }) {
+  const { saveSettings } = useStateActions();
   const { tr, lang, setLang, L } = useI18n();
   const theme = useTheme();
   return (

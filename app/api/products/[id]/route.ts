@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, isProductStatus, isScope, readJson } from "@/lib/api-utils";
+import { apiError, isProductStatus, isScope, readJson, validProductFields } from "@/lib/api-utils";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const body = await readJson<Record<string, unknown>>(req);
-  if (!body) return NextResponse.json({ error: "JSON không hợp lệ" }, { status: 400 });
+  if (!body || !validProductFields(body)) return NextResponse.json({ error: "JSON không hợp lệ" }, { status: 400 });
 
   const { id } = await params;
   try {
@@ -30,8 +30,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { user, error } = await requireUser();
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const { id } = await params;

@@ -6,7 +6,7 @@ import { loadHistory, offsetDate, previousHistoryDate } from "@/lib/history";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
   const params = req.nextUrl.searchParams;
   const today = params.get("today");

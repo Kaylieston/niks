@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { G } from "./art";
 import { useTheme } from "@/lib/theme";
 import { insights } from "@/lib/insights";
-import { addPhoto, deletePhoto, listPhotos, migrateLegacyPhotos, type Photo } from "@/lib/photos";
+import { addPhoto, deleteAccountPhotos, deletePhoto, listPhotos, migrateLegacyPhotos, type Photo } from "@/lib/photos";
 import { SKIN_BY_KEY } from "@/lib/skin";
 import type { State } from "@/lib/types";
 import { ChristmasTreeSvg } from "./Christmas";
@@ -144,7 +144,18 @@ export function ProgressPhotos({ userId, canMigrateLegacyPhotos }: { userId: str
         </>
       )}
       {err && <p className="small err-text">{err}</p>}
-      <p className="privacy"><G name="lock" size={14} className="privacy-ic" />{tr("Ảnh chỉ lưu trên thiết bị này, không tải lên đâu cả. Xoá dữ liệu Safari sẽ xoá luôn ảnh.", "Photos stay on this device and are never uploaded. Clearing Safari data deletes them.")}</p>
+      {first && (
+        <button type="button" className="linkbtn" onClick={async () => {
+          if (!confirm(tr("Xoá tất cả ảnh của bạn trên máy này?", "Delete all your photos from this device?"))) return;
+          try {
+            await deleteAccountPhotos(userId);
+            await load();
+          } catch {
+            setErr(tr("Không thể xoá ảnh.", "Couldn't delete photos."));
+          }
+        }}>{tr("Xoá tất cả ảnh trên máy", "Delete all device photos")}</button>
+      )}
+      <p className="privacy"><G name="lock" size={14} className="privacy-ic" />{tr("Ảnh vẫn lưu trên thiết bị sau khi đăng xuất. Bạn có thể xoá ảnh tại đây.", "Photos remain on this device after sign-out. You can delete your photos here.")}</p>
     </div>
   );
 }

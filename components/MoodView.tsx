@@ -1,6 +1,6 @@
 "use client";
 
-import { saveMood, deleteLog } from "./state-actions";
+import { useStateActions } from "./state-actions";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { dateKey, parseKey } from "@/lib/dates";
@@ -18,6 +18,7 @@ const OTHER = "#E6DCC8";
 export default function MoodView({ state, loadOlder, mutate, preselect, clearPreselect, toast, goProgress }: {
   loadOlder: (until?: string) => Promise<boolean>; state: State; mutate: Mutate; preselect: string | null; clearPreselect: () => void; toast: (m: string) => void; goProgress: () => void;
 }) {
+  const { saveMood, deleteLog } = useStateActions();
   const { tr, lang } = useI18n();
   const [date, setDate] = useState(dateKey());
   const existing = state.moods[date];

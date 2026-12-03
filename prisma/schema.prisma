@@ -85,7 +85,9 @@ model Verification {
 /// Mã mời dùng một lần (invite-only sign-up)
 model Invite {
   id          String    @id @default(cuid())
-  code        String    @unique
+  codeDigest  String    @unique
+  proofDigest String?
+  revokedAt   DateTime?
   /// Khoá theo email cụ thể (chữ thường), rỗng = ai có mã cũng dùng được
   email       String?
   note        String    @default("")
@@ -253,4 +255,11 @@ model PushSubscription {
   label     String   @default("")
   createdAt DateTime @default(now())
   lastSent  String   @default("")
+}
+
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
 }

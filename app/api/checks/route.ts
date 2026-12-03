@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, isDateKey, isScope, readJson } from "@/lib/api-utils";
+import { apiError, isDateKey, isScope, isSectionKey, readJson } from "@/lib/api-utils";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const body = await readJson<{
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     productId?: unknown;
     done?: unknown;
   }>(req);
-  if (!body || !isDateKey(body.date) || !isScope(body.scope) || typeof body.sectionKey !== "string" || !body.sectionKey || typeof body.productId !== "string" || !body.productId || typeof body.done !== "boolean") {
+  if (!body || !isDateKey(body.date) || !isScope(body.scope) || !isSectionKey(body.scope, body.sectionKey) || typeof body.productId !== "string" || !body.productId || body.productId.length > 128 || typeof body.done !== "boolean") {
     return NextResponse.json({ error: "Dữ liệu tick không hợp lệ" }, { status: 400 });
   }
 
