@@ -199,7 +199,11 @@ export default function RoutineView({ state, writeCheck, mutate, target, clearTa
           <div className="controls">
             <button className="iconbtn" aria-label={tr("Bước trước", "Previous step")} disabled={cur === 0} onClick={() => { setPlaying(false); show(cur - 1); }}><G name="prev" size={20} width={2.5} /></button>
             <button className="pill grow" onClick={() => { if (playing) setPlaying(false); else { show(0); setPlaying(true); } }}>
-              {playing ? tr("❚❚ Tạm dừng", "❚❚ Pause") : tr("▶ Xem cả routine", "▶ Play the routine")}
+              {playing ? (
+                <><G name="pause" size={15} variant="solid" />{tr("Tạm dừng", "Pause")}</>
+              ) : (
+                <><G name="play" size={15} variant="solid" />{tr("Xem cả routine", "Play the routine")}</>
+              )}
             </button>
             <button className="iconbtn" aria-label={tr("Bước sau", "Next step")} disabled={cur >= steps.length - 1} onClick={() => { setPlaying(false); show(cur + 1); }}><G name="next" size={20} width={2.5} /></button>
           </div>
@@ -211,7 +215,7 @@ export default function RoutineView({ state, writeCheck, mutate, target, clearTa
                 const was = isDone(curProd.id);
                 setDone(curProd.id, !was);
                 if (!was && cur < steps.length - 1) show(cur + 1);
-              }}>{isDone(curProd.id) ? tr("Bỏ đánh dấu", "Undo") : tr("✓ Xong bước này", "✓ Done with this step")}</button>
+              }}>{isDone(curProd.id) ? tr("Bỏ đánh dấu", "Undo") : <><G name="check" size={15} />{tr("Xong bước này", "Done with this step")}</>}</button>
             )}
           </div>
 

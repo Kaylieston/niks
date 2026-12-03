@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { advent3DPositions, treeRadiusAtY } from "../lib/advent-3d";
+import { createOrnamentFactory } from "../lib/ornament-3d";
 import { CAROLS, getMusicScope, midiToHz, musicBox } from "../lib/music-box";
 
 test("advent3DPositions places 25 well-spaced 3D ornaments with Day 25 at peak", () => {
@@ -69,6 +70,45 @@ test("Christmas Music Box defines 5 extended 3-voice bilingual carols spanning >
   });
 });
 
+test("Bethlehem topper star is upright with its concave bottom notch anchored at local y ≈ 0", async () => {
+  const THREE = await import("three");
+  const disposables: { dispose: () => void }[] = [];
+  const track = <T extends { dispose: () => void }>(obj: T): T => {
+    disposables.push(obj);
+    return obj;
+  };
+  try {
+    const factory = createOrnamentFactory(THREE, track);
+    const group = factory.buildOrnament("bethlehem");
+    const starMesh = group.children[0] as InstanceType<typeof THREE.Mesh>;
+    const pos = starMesh.geometry.attributes.position;
+
+    let maxY = -Infinity;
+    let maxYX = 0;
+    let minY = Infinity;
+    let minCenterY = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      if (y > maxY) {
+        maxY = y;
+        maxYX = x;
+      }
+      if (y < minY) minY = y;
+      if (Math.abs(x) < 0.015 && y < minCenterY) minCenterY = y;
+    }
+
+    // Single upright peak centered at x = 0 above the star body
+    assert.ok(Math.abs(maxYX) < 0.02, `top peak should be centered at x≈0 (got ${maxYX.toFixed(4)})`);
+    assert.ok(maxY > 0.38, `top peak should reach above star center (got ${maxY.toFixed(4)})`);
+    // Concave bottom notch at x ≈ 0 sits near local y = 0, while the two lower legs extend below it
+    assert.ok(Math.abs(minCenterY) < 0.03, `bottom concave notch should sit near y=0 (got ${minCenterY.toFixed(4)})`);
+    assert.ok(minY < -0.09, `bottom two star points should extend below the concave notch (got ${minY.toFixed(4)})`);
+  } finally {
+    disposables.forEach((d) => d.dispose());
+  }
+});
+
 test("static contracts: SW cache niks-v8+, dynamic three import, pine occlusion raycast, and reduced-motion music pulse", () => {
   const sw = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
   assert.match(sw, /niks-v(?:[89]|\d{2,})/);
@@ -89,7 +129,13 @@ test("static contracts: SW cache niks-v8+, dynamic three import, pine occlusion 
   }
 
   const css = fs.readFileSync(path.join(process.cwd(), "app/christmas.css"), "utf8");
+  const hintBlock = css.slice(css.indexOf(".advent-3d-hint"), css.indexOf(".advent-tree-candles.is-3d-candles"));
+  assert.match(hintBlock, /white-space:\s*nowrap/);
   const rmIdx = css.indexOf("@media (prefers-reduced-motion: reduce)");
   assert.ok(rmIdx > 0);
   assert.match(css.slice(rmIdx), /\.xmas-musicbtn/);
+
+  const advent = fs.readFileSync(path.join(process.cwd(), "components/Advent.tsx"), "utf8");
+  assert.doesNotMatch(advent, /⏭|🔔|🔕|❚❚/);
+  assert.match(advent, /<G name="skipNext"/);
 });

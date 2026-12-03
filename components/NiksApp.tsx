@@ -414,7 +414,7 @@ function HistoryProgress({ state, loadOlder }: { state: State; loadOlder: () => 
 function TabBtn({ on, label, icon, onClick }: { on: boolean; label: string; icon: "home" | "routine" | "progress" | "shelf" | "mood"; onClick: () => void }) {
   return (
     <button className="tab" aria-current={on ? "page" : undefined} onClick={onClick}>
-      <G name={icon} />{label}
+      <G name={icon} size={21} active={on} />{label}
     </button>
   );
 }
@@ -522,11 +522,7 @@ function TodayView({
             aria-label={musicPlaying ? tr("Tạm dừng hộp nhạc", "Pause music box") : tr("Phát hộp nhạc Giáng Sinh", "Play Christmas music box")}
             onClick={onToggleMusic}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 18V5l12-2v13" />
-              <circle cx="6" cy="18" r="3" />
-              <circle cx="18" cy="16" r="3" />
-            </svg>
+            <G name="music" size={20} active={musicPlaying} />
           </button>
         )}
         {xmas && (
@@ -536,10 +532,7 @@ function TodayView({
             aria-label={tr("Lắc quả cầu tuyết", "Shake snowglobe")}
             onClick={onShakeSnow}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5L4.2 16.5" />
-              <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
-            </svg>
+            <G name="snowflake" size={20} />
           </button>
         )}
         <button className="iconbtn" aria-label={tr("Cài đặt", "Settings")} onClick={openSettings}><G name="gear" size={20} /></button>

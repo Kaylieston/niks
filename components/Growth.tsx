@@ -5,6 +5,7 @@ import { dateKey, parseKey } from "@/lib/dates";
 import { dayStat } from "@/lib/habits";
 import { haptic } from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { G } from "./art";
 import { useTheme } from "@/lib/theme";
 import { insights } from "@/lib/insights";
 import { addPhoto, deletePhoto, listPhotos, migrateLegacyPhotos, type Photo } from "@/lib/photos";
@@ -136,14 +137,14 @@ export function ProgressPhotos({ userId, canMigrateLegacyPhotos }: { userId: str
                 {editing && <button className="ph-del" aria-label={tr("Xoá ảnh", "Delete photo")} onClick={async () => {
                   if (!confirm(tr("Xoá ảnh này khỏi máy?", "Delete this photo from this device?"))) return;
                   await deletePhoto(p.id, userId); haptic("warn"); load();
-                }}>×</button>}
+                }}><G name="close" size={13} /></button>}
               </div>
             ))}
           </div>
         </>
       )}
       {err && <p className="small err-text">{err}</p>}
-      <p className="privacy">🔒 {tr("Ảnh chỉ lưu trên thiết bị này, không tải lên đâu cả. Xoá dữ liệu Safari sẽ xoá luôn ảnh.", "Photos stay on this device and are never uploaded. Clearing Safari data deletes them.")}</p>
+      <p className="privacy"><G name="lock" size={14} className="privacy-ic" />{tr("Ảnh chỉ lưu trên thiết bị này, không tải lên đâu cả. Xoá dữ liệu Safari sẽ xoá luôn ảnh.", "Photos stay on this device and are never uploaded. Clearing Safari data deletes them.")}</p>
     </div>
   );
 }
