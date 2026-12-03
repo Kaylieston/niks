@@ -931,7 +931,6 @@ export function AdventTree3D({
             n.group.scale.setScalar(curS);
 
             if (n.isTopper) {
-              n.ornGroup.rotation.y = -treeGroup.rotation.y + Math.sin(tSec * 1.2) * 0.24;
               const sPulse = 1 + 0.1 * Math.sin(tSec * 2.6);
               starCrossHalo.scale.set(1.75 * sPulse, 1.75 * sPulse, 1);
             } else {

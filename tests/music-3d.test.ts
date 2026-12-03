@@ -122,6 +122,8 @@ test("static contracts: SW cache niks-v8+, dynamic three import, pine occlusion 
   assert.match(tree3d, /PCFSoftShadowMap/);
   assert.match(tree3d, /createOrnamentFactory/);
   assert.match(tree3d, /makePineBarkNormalTexture/);
+  // Topper star must stay locked to treeGroup so it rotates with the Christmas tree
+  assert.doesNotMatch(tree3d, /n\.ornGroup\.rotation\.y\s*=\s*-treeGroup\.rotation\.y/);
 
   const orn3d = fs.readFileSync(path.join(process.cwd(), "lib/ornament-3d.ts"), "utf8");
   for (const k of ["candle", "star", "dove", "angel", "wreath", "lantern", "bell", "manger", "heart", "crown", "snowflake", "pine", "scroll", "cocoa", "olive", "shepherd", "music", "chalet", "moonstar", "ribbon", "gift", "catstar", "gingerbread", "evecandle", "bethlehem"]) {

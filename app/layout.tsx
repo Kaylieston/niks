@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/quicksand";
 import "@fontsource-variable/nunito";
 import ServiceWorker from "@/components/ServiceWorker";
+import MobileGuards from "@/components/MobileGuards";
 import "./globals.css";
 import "./christmas.css";
 
@@ -30,7 +31,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <body><ServiceWorker />{children}</body>
+      <body><ServiceWorker /><MobileGuards />{children}</body>
     </html>
   );
 }
