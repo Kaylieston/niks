@@ -1,6 +1,6 @@
 "use client";
 
-import { saveSettings, saveSkin, deleteLog } from "./state-actions";
+import { useStateActions } from "./state-actions";
 /** Phần "thông minh": trắc nghiệm hồ sơ da, gợi ý riêng, "Tối nay dùng gì?", cảnh báo xung đột hoạt chất. */
 import React, { useMemo, useState } from "react";
 import { dateKey } from "@/lib/dates";
@@ -15,6 +15,7 @@ import { ProductArt, SkinFace, productLook } from "./art";
 
 /* ================= TRẮC NGHIỆM HỒ SƠ DA ================= */
 export function SkinQuiz({ initial, mutate, onDone }: { initial: SkinProfile | null; mutate: Mutate; onDone: () => void }) {
+  const { saveSettings } = useStateActions();
   const { tr, lang } = useI18n();
   const [step, setStep] = useState(0);
   const [type, setType] = useState<SkinType | null>(initial?.type ?? null);
@@ -155,6 +156,7 @@ const MODE_TITLE: Record<Mode, [string, string, string]> = {
 };
 
 export function TonightCard({ state, mutate, openRoutine }: { state: State; mutate: Mutate; openRoutine: () => void }) {
+  const { saveSkin, deleteLog } = useStateActions();
   const { tr, lang } = useI18n();
   const today = dateKey();
   const t = useMemo(() => pickTonight(state), [state]);

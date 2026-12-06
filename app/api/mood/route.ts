@@ -5,7 +5,7 @@ import { MOOD_KEYS } from "@/lib/moods";
 import { requireUser } from "@/lib/session";
 
 export async function PUT(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const body = await readJson<{ date?: unknown; mood?: unknown; note?: unknown }>(req);
@@ -14,6 +14,9 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Cảm xúc không hợp lệ" }, { status: 400 });
   }
 
+  if ("note" in body && (typeof body.note !== "string" || body.note.length > 1000)) {
+    return NextResponse.json({ error: "Ghi chú không hợp lệ" }, { status: 400 });
+  }
   const data = { mood: body.mood, note: typeof body.note === "string" ? body.note : "" };
   try {
     const entry = await prisma.moodEntry.upsert({
@@ -28,7 +31,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const date = req.nextUrl.searchParams.get("date");

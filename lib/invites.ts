@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 export const INVITE_TTL_DAYS = 7;
 
 export type InviteRecord = {
-  code: string;
+  revokedAt?: Date | null;
   email: string | null;
   usedAt: Date | null;
   usedById: string | null;
@@ -17,6 +17,14 @@ export type InviteCheckResult = {
 
 export function generateInviteCode(): string {
   return crypto.randomBytes(16).toString("base64url");
+}
+
+export function digestInviteToken(value: string): string {
+  return crypto.createHash("sha256").update(value).digest("hex");
+}
+
+export function isInviteToken(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{22}$/.test(value);
 }
 
 export function normalizeEmail(raw: string): string {
@@ -33,7 +41,7 @@ export function validateInvite(
   email?: string | null,
   now: Date = new Date()
 ): InviteCheckResult {
-  if (!invite) return { ok: false, reason: "not_found" };
+  if (!invite || invite.revokedAt) return { ok: false, reason: "not_found" };
   if (invite.usedAt || invite.usedById) return { ok: false, reason: "used" };
   if (invite.expiresAt.getTime() <= now.getTime()) return { ok: false, reason: "expired" };
   if (invite.email && email) {

@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mergeAdventMaps, sanitizeAdventOpened } from "@/lib/advent-logic";
-import { apiError, readJson } from "@/lib/api-utils";
+import { apiError, isDateKey, readJson } from "@/lib/api-utils";
 import { prisma } from "@/lib/prisma";
 import { decodeSkinProfile } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 
 export async function PUT(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const body = await readJson<Record<string, unknown>>(req);
   if (!body) return NextResponse.json({ error: "JSON không hợp lệ" }, { status: 400 });
 
+  if ("cycleStart" in body && !isDateKey(body.cycleStart)) {
+    return NextResponse.json({ error: "Ngày không hợp lệ" }, { status: 400 });
+  }
   if ("skinProfile" in body) {
     const profile = decodeSkinProfile(body.skinProfile);
     if (!profile) return NextResponse.json({ error: "Hồ sơ da không hợp lệ" }, { status: 400 });

@@ -16,7 +16,8 @@ import {
   adventStorageKey,
 } from "../lib/advent-logic";
 import { ADVENT_DAYS, ADVENT_WEEKS, getAdventDay } from "../lib/advent";
-import { ADVENT_LETTERS, privateStateFor } from "../lib/advent-letters";
+import { privateStateFor } from "../lib/advent-letters";
+import { TEST_LETTERS } from "./letter-fixture";
 import { SILENT_NIGHT_HZ, getSoundEnabled, nextMelodyIndex, playChimeChord, playSilentNightNote, playSnowShimmer } from "../lib/chimes";
 import type { State } from "../lib/types";
 
@@ -158,16 +159,6 @@ test("ADVENT_DAYS has 25 unique days, ornaments, valid bilingual copy, and non-o
   assert.equal(getAdventDay(99), undefined);
 });
 
-test("ADVENT_LETTERS provides bilingual Christmas Eve and Christmas Day letters", () => {
-  for (const day of [24, 25]) {
-    const l = ADVENT_LETTERS[day];
-    assert.ok(l, `Letter for Dec ${day} exists`);
-    assert.ok(l.titleVi.trim().length > 0 && l.titleEn.trim().length > 0);
-    assert.ok(l.bodyVi.length >= 1 && l.bodyEn.length >= 1);
-    assert.ok(l.signOffVi.trim().length > 0 && l.signOffEn.trim().length > 0);
-  }
-});
-
 test("chimes Silent Night melody wraps cleanly and no-ops safely in SSR/Node", () => {
   assert.equal(SILENT_NIGHT_HZ.length, 14);
   assert.equal(nextMelodyIndex(0), 1);
@@ -203,13 +194,16 @@ test("static contracts: Postgres setting merge, SW cache bump, modal toast z-ind
 
 test("multi-user Advent privacy: personal letters hide completely for non-admins and localStorage key is user-scoped", () => {
   const kaylie = { id: "kaylie-account", name: "Kaylie", email: "kaylie@example.test", role: "admin" };
-  assert.equal(privateStateFor(kaylie, kaylie.id).canMigrateLegacyPhotos, true);
-  assert.equal(privateStateFor(kaylie, "").canMigrateLegacyPhotos, false);
-  assert.equal(privateStateFor(kaylie, "another-id").canMigrateLegacyPhotos, false);
-  const guest = privateStateFor({ ...kaylie, role: "user" }, kaylie.id);
+  const letters = JSON.stringify(TEST_LETTERS);
+  assert.equal(privateStateFor(kaylie, kaylie.id, letters).canMigrateLegacyPhotos, true);
+  assert.equal(privateStateFor(kaylie, "", letters).canMigrateLegacyPhotos, false);
+  assert.equal(privateStateFor(kaylie, "another-id", letters).canMigrateLegacyPhotos, false);
+  assert.equal(privateStateFor(kaylie, "another-id", letters).personalLetters, undefined);
+  const guest = privateStateFor({ ...kaylie, role: "user" }, kaylie.id, letters);
   assert.equal(guest.canMigrateLegacyPhotos, false);
   assert.equal(guest.personalLetters, undefined);
-  assert.equal(privateStateFor(kaylie, kaylie.id).personalLetters, ADVENT_LETTERS);
+  assert.deepEqual(privateStateFor(kaylie, kaylie.id, letters).personalLetters, TEST_LETTERS);
+  assert.equal(privateStateFor(kaylie, kaylie.id, "{").personalLetters, undefined);
 
   assert.equal(adventStorageKey("user-1"), "niks-advent-opened:user-1");
   assert.notEqual(adventStorageKey("user-1"), adventStorageKey("user-2"));

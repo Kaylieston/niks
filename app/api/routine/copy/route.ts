@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/session";
 
 /** Chép toàn bộ lịch của một tuần sang tuần còn lại trong cùng scope (trong 1 transaction). */
 export async function POST(req: NextRequest) {
-  const { user, error } = await requireUser();
+  const { user, error } = await requireUser(req);
   if (error) return error;
 
   const body = await readJson<{ scope?: unknown; from?: unknown; to?: unknown }>(req);

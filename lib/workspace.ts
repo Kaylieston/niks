@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import type { Scope } from "./defaults";
 import { thisMonday } from "./dates";
 
@@ -94,15 +94,16 @@ export function buildStarterRoutines(): Record<Scope, Record<"A" | "B", StarterD
  * Khởi tạo không gian mẫu cho người dùng mới (sản phẩm mẫu + 42 ngày lịch 2 tuần + cycleStart).
  * Idempotent: nếu người dùng đã có RoutineDay (ví dụ Kaylie đã migrate), bỏ qua hoàn toàn.
  */
-export async function ensureUserWorkspace(userId: string, db?: PrismaClient): Promise<boolean> {
+export async function ensureUserWorkspace(userId: string, db?: Prisma.TransactionClient): Promise<boolean> {
   const client = db ?? (await import("./prisma")).prisma;
   const existingDays = await client.routineDay.count({ where: { userId } });
   if (existingDays > 0) return false;
 
   const routines = buildStarterRoutines();
 
-  await client.$transaction(async (tx) => {
-    // Kiểm tra lại trong transaction để tránh race condition khi mở 2 tab cùng lúc
+  const initialize = async (tx: Prisma.TransactionClient) => {
+    // Serialize workspace creation with other initializers and product writes for this account.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`;
     if ((await tx.routineDay.count({ where: { userId } })) > 0) return;
 
     const idByKey: Record<string, string> = {};
@@ -159,7 +160,9 @@ export async function ensureUserWorkspace(userId: string, db?: PrismaClient): Pr
       create: { userId, key: "cycleStart", value: thisMonday() },
       update: {},
     });
-  });
+  };
 
+  if (db) await initialize(db);
+  else await (await import("./prisma")).prisma.$transaction(initialize);
   return true;
 }

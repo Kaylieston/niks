@@ -31,3 +31,12 @@ test('worker upgrade removes old private caches @pwa', async ({ page }) => {
   await page.reload();
   await expect.poll(() => page.evaluate(async () => !(await caches.keys()).includes('niks-v9'))).toBe(true);
 });
+
+test('restoring a private page offline requires another session check @pwa', async ({ dashboard: page, context }) => {
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.getByRole('heading', { name: 'Bạn đang ngoại tuyến' })).toBeVisible();
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await context.setOffline(false);
+});

@@ -25,32 +25,32 @@ test("validateInvite enforces existence, single-use, expiry, and optional email 
   assert.deepEqual(validateInvite(null, "a@b.com", now), { ok: false, reason: "not_found" });
 
   assert.deepEqual(
-    validateInvite({ code: "c1", email: null, usedAt: now, usedById: null, expiresAt: future }, "a@b.com", now),
+    validateInvite({ email: null, usedAt: now, usedById: null, expiresAt: future }, "a@b.com", now),
     { ok: false, reason: "used" }
   );
 
   assert.deepEqual(
-    validateInvite({ code: "c1", email: null, usedAt: null, usedById: "u1", expiresAt: future }, "a@b.com", now),
+    validateInvite({ email: null, usedAt: null, usedById: "u1", expiresAt: future }, "a@b.com", now),
     { ok: false, reason: "used" }
   );
 
   assert.deepEqual(
-    validateInvite({ code: "c1", email: null, usedAt: null, usedById: null, expiresAt: past }, "a@b.com", now),
+    validateInvite({ email: null, usedAt: null, usedById: null, expiresAt: past }, "a@b.com", now),
     { ok: false, reason: "expired" }
   );
 
   assert.deepEqual(
-    validateInvite({ code: "c1", email: "friend@example.com", usedAt: null, usedById: null, expiresAt: future }, "other@example.com", now),
+    validateInvite({ email: "friend@example.com", usedAt: null, usedById: null, expiresAt: future }, "other@example.com", now),
     { ok: false, reason: "email_mismatch" }
   );
 
   assert.deepEqual(
-    validateInvite({ code: "c1", email: "friend@example.com", usedAt: null, usedById: null, expiresAt: future }, "  FRIEND@Example.com ", now),
+    validateInvite({ email: "friend@example.com", usedAt: null, usedById: null, expiresAt: future }, "  FRIEND@Example.com ", now),
     { ok: true }
   );
 
   assert.deepEqual(
-    validateInvite({ code: "c1", email: null, usedAt: null, usedById: null, expiresAt: future }, "anyone@example.com", now),
+    validateInvite({ email: null, usedAt: null, usedById: null, expiresAt: future }, "anyone@example.com", now),
     { ok: true }
   );
 });

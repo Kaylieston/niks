@@ -4,12 +4,16 @@ import { hashPassword } from "better-auth/crypto";
 import { test as base, expect, type Page } from "@playwright/test";
 
 export { expect };
-export async function signInFixture(page: Page, options: { id?: string; role?: string; name?: string } = {}) {
+export function disposablePrisma() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl || !["localhost", "127.0.0.1", "[::1]"].includes(new URL(databaseUrl).hostname)) {
     throw new Error("E2E fixtures require an explicit loopback DATABASE_URL for a disposable test database.");
   }
-  const db = new PrismaClient();
+  return new PrismaClient();
+}
+
+export async function signInFixture(page: Page, options: { id?: string; role?: string; name?: string } = {}) {
+  const db = disposablePrisma();
   const id = options.id ?? randomUUID();
   const email = id + "@example.invalid";
   const password = "Local-fixture-password-34179";
