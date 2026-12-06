@@ -39,7 +39,7 @@ export default function ProgressView({ state }: { state: State }) {
   const done = withPlan.reduce((n, s) => n + s.done, 0);
   const score = planned ? Math.round((done / planned) * 100) : 0;
   const goodDays = withPlan.filter((s) => s.ratio >= GOOD_DAY).length;
-  const streak = useMemo(() => calcStreak(state), [state]);
+  const streak = useMemo(() => state.streakCarry === null ? null : calcStreak(state), [state]);
   const use = useMemo(() => productUse(state, keys), [state, keys.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => Object.fromEntries(state.products.map((p) => [p.id, p])), [state.products]);
   const top = Object.entries(use).filter(([id]) => byId[id]).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -103,7 +103,7 @@ export default function ProgressView({ state }: { state: State }) {
       <div className="tiles">
         <div className="tile glass"><b>{goodDays}<small>/{withPlan.length}</small></b><span>{tr("ngày đạt ≥ 80%", "days ≥ 80%")}</span></div>
         <div className="tile glass"><b>{done}</b><span>{tr("bước đã làm", "steps done")}</span></div>
-        <div className="tile glass"><b>{streak}</b><span>{tr("ngày liên tiếp", "day streak")}</span></div>
+        <div className="tile glass"><b>{streak ?? "…"}</b><span>{tr("ngày liên tiếp", "day streak")}</span></div>
       </div>
 
       <SkinGarden state={state} />
@@ -160,7 +160,7 @@ export default function ProgressView({ state }: { state: State }) {
 
       <div className="card streak-card">
         <div>
-          <div className="h3">{streak > 0
+          <div className="h3">{streak === null ? tr("Đang cập nhật chuỗi ngày…", "Updating streak…") : streak > 0
             ? <><span className="accent">{tr(`${streak} ngày`, `${streak} day${streak > 1 ? "s" : ""}`)}</span>{tr(" liên tiếp!", " in a row!")} 🎉</>
             : tr("Bắt đầu chuỗi ngày mới nào!", "Start a new streak today!")}</div>
           <p>{tr("Đều đặn chính là bí quyết của làn da khoẻ ✨", "Consistency is the secret to happy skin ✨")}</p>

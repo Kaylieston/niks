@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isDateKey, isDayIndex, isProductStatus, isScope, isWeek } from "../lib/api-utils";
 import { dateKey, dayIndex, parseKey, weekOf } from "../lib/dates";
-import { dayStat, daysBetween, productUse, quarterOf } from "../lib/habits";
+import { dayStat, daysBetween, productUse, quarterOf, streak } from "../lib/habits";
 import { amWarnings, clashWith, findClashes, guessIngredients, ingredientsOf } from "../lib/ingredients";
 import { insights } from "../lib/insights";
 import { pickTonight } from "../lib/tonight";
@@ -194,4 +194,36 @@ test("api-utils validators accept valid values and reject malformed inputs", () 
   assert.equal(isDayIndex(1.5), false);
   assert.equal(isDateKey("2026-12-25"), true);
   assert.equal(isDateKey("25-12-2026"), false);
+});
+
+test("streak extends a recent run only across its cutoff and caps it at 400 days", () => {
+  const now = new Date();
+  const recentDays = Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() - index);
+    return dateKey(day);
+  });
+  const week: Day[] = Array.from({ length: 7 }, () => ({
+    short: "", full: "", focus: "", sections: [{ key: "am", steps: [{ p: "p1", n: "" }] }],
+  }));
+  const checks = Object.fromEntries(recentDays.map((key) => [key, { "face:am:p1": true }]));
+  const checksFrom = recentDays[recentDays.length - 1];
+  const state = {
+    ...mkState({ routines: { face: { A: week, B: week }, hair: { A: [], B: [] }, body: { A: [], B: [] } }, checks }),
+    streakCarry: { checksFrom, days: 359 },
+  };
+  assert.equal(streak(state), 400);
+  assert.equal(streak({ ...state, checks: { ...checks, [recentDays[0]]: {} } }), 400);
+  assert.equal(streak({ ...state, checks: { ...checks, [checksFrom]: {} } }), 41);
+});
+
+test("week parity uses calendar days when a week crosses daylight saving time", () => {
+  const previous = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    assert.equal(weekOf(parseKey("2026-03-09"), "2026-03-02"), "B");
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });

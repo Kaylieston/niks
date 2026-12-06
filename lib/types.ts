@@ -25,6 +25,8 @@ export type Product = {
 };
 export type Step = { p: string; n: string };
 export type Day = { short: string; full: string; focus: string; sections: { key: string; steps: Step[] }[] };
+export type StreakCarry = { checksFrom: string; days: number };
+
 export type State = {
   user: AppUser;
   personalLetters?: Partial<Record<number, PersonalLetter>>;
@@ -33,10 +35,16 @@ export type State = {
   products: Product[];
   routines: Record<Scope, Record<"A" | "B", Day[]>>;
   checks: Record<string, Record<string, boolean>>;
+  streakCarry?: StreakCarry | null;
   moods: Record<string, { mood: string; note: string }>;
   skin: Record<string, { tags: string[]; note: string }>;
 };
-export type Mutate = (label: string, fn: () => Promise<StateUpdate>) => Promise<boolean>;
+export type BootstrapResponse = { state: State; before: string; checksFrom: string; streakCarry: number };
+export type Mutate = (
+  label: string,
+  fn: () => Promise<StateUpdate>,
+  options?: { affectsStreak?: boolean },
+) => Promise<boolean>;
 
 export type HistoryData = Pick<State, "checks" | "moods" | "skin">;
 export type StateUpdate = (state: State) => State;

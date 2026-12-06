@@ -1,7 +1,9 @@
 /** Thống kê thói quen chăm da: bao nhiêu bước theo lịch đã được tick mỗi ngày. */
 import type { Scope } from "./defaults";
 import { dateKey, dayIndex, parseKey, weekOf } from "./dates";
-import type { State } from "./types";
+import type { State, StreakCarry } from "./types";
+
+type RoutineChecks = Pick<State, "checks" | "routines" | "settings">;
 
 const SCOPES: Scope[] = ["face", "hair", "body"];
 /** Ngày đạt từ ngần này phần trăm số bước thì tính là "giữ thói quen" (dùng cho chuỗi ngày) */
@@ -9,7 +11,7 @@ export const GOOD_DAY = 0.8;
 
 export type DayStat = { key: string; planned: number; done: number; ratio: number; byScope: Record<Scope, [number, number]> };
 
-export function dayStat(state: State, key: string): DayStat {
+export function dayStat(state: RoutineChecks, key: string): DayStat {
   const d = parseKey(key);
   const w = weekOf(d, state.settings.cycleStart);
   const i = dayIndex(d);
@@ -34,16 +36,28 @@ export function daysBetween(from: Date, to: Date) {
   return out;
 }
 
-/** Chuỗi ngày liên tiếp đạt GOOD_DAY, tính lùi từ hôm nay (hôm nay chưa xong thì bắt đầu từ hôm qua) */
-export function streak(state: State) {
-  const d = new Date();
-  if (dayStat(state, dateKey(d)).ratio < GOOD_DAY) d.setDate(d.getDate() - 1);
-  let n = 0;
-  for (let i = 0; i < 400; i++) {
-    const s = dayStat(state, dateKey(d));
-    if (s.planned && s.ratio >= GOOD_DAY) { n++; d.setDate(d.getDate() - 1); } else break;
+export function completedStreak(state: RoutineChecks, through: string, carry?: StreakCarry) {
+  const day = parseKey(through);
+  const older = carry ? parseKey(carry.checksFrom) : null;
+  if (older) older.setDate(older.getDate() - 1);
+  const carryEnd = older ? dateKey(older) : null;
+  let days = 0;
+  while (days < 400) {
+    const key = dateKey(day);
+    if (carry && key === carryEnd) return Math.min(400, days + carry.days);
+    const stat = dayStat(state, key);
+    if (!stat.planned || stat.ratio < GOOD_DAY) break;
+    days++;
+    day.setDate(day.getDate() - 1);
   }
-  return n;
+  return days;
+}
+
+/** Chuỗi ngày liên tiếp đạt GOOD_DAY, tính lùi từ hôm nay (hôm nay chưa xong thì bắt đầu từ hôm qua) */
+export function streak(state: State, today = dateKey()) {
+  const day = parseKey(today);
+  if (dayStat(state, today).ratio < GOOD_DAY) day.setDate(day.getDate() - 1);
+  return completedStreak(state, dateKey(day), state.streakCarry ?? undefined);
 }
 
 /** Số lần đã dùng mỗi sản phẩm (theo tick) trong danh sách ngày */

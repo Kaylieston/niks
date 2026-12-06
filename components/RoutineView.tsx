@@ -431,7 +431,7 @@ function ScheduleEditor({ scope, setScope, initialWeek, initialDay, state, mutat
   const byId = Object.fromEntries(state.products.map((p) => [p.id, p]));
 
   const putSection = (secIdx: number, steps: Step[]) =>
-    mutate(tr("lịch", "routine"), () => saveSection({ scope, week, dayIndex: day, key: current.sections[secIdx].key, steps }));
+    mutate(tr("lịch", "routine"), () => saveSection({ scope, week, dayIndex: day, key: current.sections[secIdx].key, steps }), { affectsStreak: true });
   const move = (secIdx: number, from: number, to: number) => {
     const steps = [...current.sections[secIdx].steps];
     if (from === to || to < 0 || to >= steps.length) return;
@@ -519,7 +519,7 @@ function ScheduleEditor({ scope, setScope, initialWeek, initialDay, state, mutat
 
       <button className="pill soft" onClick={() => {
         if (!confirm(tr(`Chép toàn bộ lịch ${L.week[week]} đè lên tuần còn lại?`, `Copy the whole ${L.week[week]} schedule over the other week?`))) return;
-        mutate(tr("lịch", "routine"), () => copyWeek({ scope, from: week, to: week === "A" ? "B" : "A" }));
+        mutate(tr("lịch", "routine"), () => copyWeek({ scope, from: week, to: week === "A" ? "B" : "A" }), { affectsStreak: true });
       }}>⧉ {tr("Chép lịch sang tuần còn lại", "Copy to the other week")}</button>
 
       <Sheet open={picker !== null} onClose={() => setPicker(null)} title={tr("Thêm sản phẩm vào lịch", "Add a product to the routine")}>
