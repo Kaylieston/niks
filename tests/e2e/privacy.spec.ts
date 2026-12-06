@@ -49,6 +49,9 @@ test("a shared device shows only owned photos and migrates legacy photos solely 
   const guest = await (await page.request.get("/api/state")).json();
   expect(guest).not.toHaveProperty("personalLetters");
   expect(guest.canMigrateLegacyPhotos).toBe(false);
+  const guestBootstrap = await page.request.get("/api/bootstrap?today=2026-12-06");
+  await expect(guestBootstrap).toBeOK();
+  expect((await guestBootstrap.json()).state).not.toHaveProperty("personalLetters");
   await seedDevicePhotos(page, guest.user.id);
   await progress(page);
   const oldPhoto = page.getByRole("button", { name: /· 11\/2$/ });
@@ -65,6 +68,9 @@ test("a shared device shows only owned photos and migrates legacy photos solely 
 
   await signInFixture(page, { id: "e2e-kaylie", role: "admin", name: "Kaylie" });
   const admin = await (await page.request.get("/api/state")).json();
+  const adminBootstrap = await page.request.get("/api/bootstrap?today=2026-12-06");
+  await expect(adminBootstrap).toBeOK();
+  expect((await adminBootstrap.json()).state.personalLetters).toEqual(admin.personalLetters);
   expect(admin.canMigrateLegacyPhotos).toBe(true);
   expect(admin.personalLetters[24].bodyEn).toEqual(TEST_LETTERS[24].bodyEn);
   expect(admin.personalLetters[25].bodyVi).toEqual(TEST_LETTERS[25].bodyVi);
@@ -87,6 +93,7 @@ test("revoked sessions return to sign-in and cannot retrieve state", async ({ da
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.context().addCookies(cookies);
   expect((await page.request.get("/api/state")).status()).toBe(401);
+  expect((await page.request.get("/api/bootstrap?today=2026-12-06")).status()).toBe(401);
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("button", { name: /^(Đăng nhập|Sign in)$/ })).toBeVisible();

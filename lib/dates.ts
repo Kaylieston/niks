@@ -14,9 +14,9 @@ export const dayIndex = (d: Date) => (d.getDay() + 6) % 7;
 export function weekOf(d: Date, cycleStart: string): "A" | "B" {
   const start = parseKey(cycleStart);
   start.setDate(start.getDate() - dayIndex(start));
-  const diff = Math.floor(
-    (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - start.getTime()) / 86400000
-  );
+  // The same calendar dates must resolve to the same week on the server and device.
+  const dayNumber = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  const diff = dayNumber(d) - dayNumber(start);
   const wk = Math.floor(diff / 7);
   return (((wk % 2) + 2) % 2) === 0 ? "A" : "B";
 }

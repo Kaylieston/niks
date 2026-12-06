@@ -3,6 +3,7 @@
 import { useStateActions } from "./state-actions";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { CheckWrites } from "@/lib/check-writes";
 import type { Scope } from "@/lib/defaults";
@@ -12,13 +13,10 @@ import { LangProvider, useI18n } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { statusBarColor, type ThemePref } from "@/lib/theme-logic";
 import { QUICK_MOODS, moodName } from "@/lib/moods";
-import type { HistoryData, Mutate, State } from "@/lib/types";
+import { paoInfo } from "@/lib/products";
+import type { BootstrapResponse, HistoryData, Mutate, State } from "@/lib/types";
 import { G, MoodBlob } from "./art";
 import { Ring, Sheet, useAccountApi } from "./ui";
-import RoutineView from "./RoutineView";
-import ShelfView, { paoInfo } from "./ShelfView";
-import MoodView from "./MoodView";
-import ProgressView from "./ProgressView";
 import { Cat, mascotSays } from "./Mascot";
 import { ChaletBackdrop, ChristmasParty, GarlandCanopy, GiftRibbon, HeroChristmasArt, HolidayLogo, Snowfall } from "./Christmas";
 import { AdventCard, AdventModal } from "./Advent";
@@ -41,6 +39,28 @@ import { AccountBoundary } from "./AccountBoundary";
 import { AccountSettingsCard, InviteSettingsCard } from "./AuthScreens";
 import { haptic } from "@/lib/haptics";
 import { GOOD_DAY, dayStat } from "@/lib/habits";
+
+const RoutineView = dynamic(() => import("./RoutineView"), { loading: TabLoading });
+const ShelfView = dynamic(() => import("./ShelfView"), { loading: TabLoading });
+const MoodView = dynamic(() => import("./MoodView"), { loading: TabLoading });
+const ProgressView = dynamic(() => import("./ProgressView"), { loading: TabLoading });
+
+function TabLoading() {
+  const { tr } = useI18n();
+  return <section className="view" role="status">{tr("Đang tải…", "Loading…")}</section>;
+}
+
+class TabErrorBoundary extends React.Component<{ fallback: React.ReactNode; children: React.ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 type Tab = "today" | "routine" | "progress" | "shelf" | "mood";
 const TABS: Tab[] = ["today", "routine", "progress", "shelf", "mood"];
@@ -124,19 +144,37 @@ function App() {
 
   const historyCursor = useRef<string | null>(null);
   const bootChecksFrom = useRef("");
+  const bootstrapToday = useRef("");
+  const streakRefresh = useRef({ version: 0 });
+  const [streakRefreshFailed, setStreakRefreshFailed] = useState(false);
   const pageRead = useRef<Promise<void> | null>(null);
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api("/api/state", "GET"),
-      api(`/api/history?today=${dateKey()}`, "GET"),
-    ]).then(([core, history]) => {
+    const refresh = streakRefresh.current;
+    bootstrapToday.current = dateKey();
+    api(`/api/bootstrap?today=${bootstrapToday.current}`, "GET").then((boot: BootstrapResponse) => {
       if (!active) return;
-      historyCursor.current = history.before;
-      bootChecksFrom.current = history.checksFrom;
-      setState({ ...core, checks: history.checks, moods: history.moods, skin: history.skin });
+      historyCursor.current = boot.before;
+      bootChecksFrom.current = boot.checksFrom;
+      setState({ ...boot.state, streakCarry: { checksFrom: boot.checksFrom, days: boot.streakCarry } });
     }).catch((e) => { if (active) setError(e.message); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      refresh.version++;
+    };
+  }, [api]);
+
+  const refreshStreak = useCallback(async () => {
+    const request = ++streakRefresh.current.version;
+    setStreakRefreshFailed(false);
+    try {
+      // The original date keeps the summary boundary aligned with the retained check details.
+      const boot: BootstrapResponse = await api(`/api/bootstrap?today=${bootstrapToday.current}`, "GET");
+      if (streakRefresh.current.version !== request) return;
+      setState((prev) => prev && { ...prev, streakCarry: { checksFrom: boot.checksFrom, days: boot.streakCarry } });
+    } catch {
+      if (streakRefresh.current.version === request) setStreakRefreshFailed(true);
+    }
   }, [api]);
 
   const loadOlder = useCallback(async (until?: string) => {
@@ -199,12 +237,17 @@ function App() {
   }, []);
 
   const mutations = useRef(Promise.resolve());
-  const mutate: Mutate = useCallback((label, fn) => {
+  const mutate: Mutate = useCallback((label, fn, options) => {
     const result = mutations.current.then(async () => {
       setBusy(label);
       try {
         const apply = await fn();
-        setState((prev) => prev ? apply(prev) : prev);
+        setState((prev) => {
+          if (!prev) return prev;
+          const next = apply(prev);
+          return options?.affectsStreak ? { ...next, streakCarry: null } : next;
+        });
+        if (options?.affectsStreak) void refreshStreak();
         setError(null);
         return true;
       } catch (err) {
@@ -216,7 +259,7 @@ function App() {
     });
     mutations.current = result.then(() => {});
     return result;
-  }, []);
+  }, [refreshStreak]);
   const checks = useRef(new CheckWrites());
   function writeCheck(date: string, scope: Scope, sectionKey: string, productId: string, done: boolean, previous: boolean) {
     const key = `${scope}:${sectionKey}:${productId}`;
@@ -326,10 +369,21 @@ function App() {
             goProgress={() => go("progress")}
           />
         )}
-        {tab === "routine" && <RoutineView state={state} writeCheck={writeCheck} mutate={mutate} target={routineTarget} clearTarget={() => setRoutineTarget(null)} toast={setToastMsg} celebrate={celebrate} />}
-        {tab === "progress" && <HistoryProgress state={state} loadOlder={loadOlder} />}
-        {tab === "shelf" && <ShelfView state={state} mutate={mutate} toast={setToastMsg} />}
-        {tab === "mood" && <MoodView loadOlder={loadOlder} state={state} mutate={mutate} preselect={moodPick} clearPreselect={() => setMoodPick(null)} toast={setToastMsg} goProgress={() => go("progress")} />}
+        {tab !== "today" && (
+          <TabErrorBoundary key={tab} fallback={(
+            <section className="view" role="alert">
+              <p>{tr("Không tải được tab này", "Couldn't load this tab")}</p>
+              <button type="button" className="pill" onClick={() => window.location.reload()}>
+                {tr("Tải lại Niks", "Reload Niks")}
+              </button>
+            </section>
+          )}>
+            {tab === "routine" && <RoutineView state={state} writeCheck={writeCheck} mutate={mutate} target={routineTarget} clearTarget={() => setRoutineTarget(null)} toast={setToastMsg} celebrate={celebrate} />}
+            {tab === "progress" && <HistoryProgress state={state} loadOlder={loadOlder} />}
+            {tab === "shelf" && <ShelfView state={state} mutate={mutate} toast={setToastMsg} />}
+            {tab === "mood" && <MoodView loadOlder={loadOlder} state={state} mutate={mutate} preselect={moodPick} clearPreselect={() => setMoodPick(null)} toast={setToastMsg} goProgress={() => go("progress")} />}
+          </TabErrorBoundary>
+        )}
       </main>
 
       <nav className={`tabbar ${navHidden ? "hide" : ""}`} aria-label={tr("Điều hướng chính", "Main navigation")}
@@ -386,6 +440,11 @@ function App() {
       <div className={`toast ${toastMsg ? "on" : ""}`} role="status">{toastMsg}</div>
       {busy && <div className="saving">{tr("Đang lưu", "Saving")} {busy}…</div>}
       {error && <div className="saving err">{error}</div>}
+      {streakRefreshFailed && (
+        <button type="button" className="saving err" onClick={refreshStreak}>
+          {tr("Thử lại cập nhật chuỗi ngày", "Retry updating streak")}
+        </button>
+      )}
     </div>
   );
 }
@@ -481,14 +540,14 @@ function TodayView({
   const heroTotal = heroSec?.steps.length ?? 0;
   const todayMood = state.moods[dk];
 
-  const streak = useMemo(() => calcStreak(state), [state]);
+  const streak = useMemo(() => state.streakCarry === null ? null : calcStreak(state, dk), [state, dk]);
   const todayStat = useMemo(() => dayStat(state, dk), [state, dk]);
   const yesterdayMissed = useMemo(() => {
     const y = new Date(now); y.setDate(y.getDate() - 1);
     const s = dayStat(state, dateKey(y));
     return s.planned > 0 && s.ratio < GOOD_DAY;
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
-  const say = mascotSays({ hour: now.getHours(), streak, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party, festive: xmas });
+  const say = mascotSays({ hour: now.getHours(), streak: streak ?? 0, todayRatio: todayStat.ratio, sectionDone: heroTotal > 0 && heroDone === heroTotal, yesterdayMissed, celebrate: party, festive: xmas });
   const [wiggle, setWiggle] = useState(0);
   useEffect(() => {
     if (xmas && snowBurst) setWiggle(snowBurst);
@@ -603,7 +662,7 @@ function TodayView({
         <button className="mini sky" onClick={goProgress}>
           {xmas && <GiftRibbon color="pine" />}
           <div className="label">{tr("Chuỗi ngày", "Streak")}{xmas ? " 🎄" : ""}</div>
-          <div className="big">{tr(`${streak} ngày`, `${streak} day${streak === 1 ? "" : "s"}`)}</div>
+          <div className="big">{streak === null ? "…" : tr(`${streak} ngày`, `${streak} day${streak === 1 ? "" : "s"}`)}</div>
           <div className="small">{tr("Hoàn thành từ 80% các bước mỗi ngày", "Days with 80%+ of steps done")}</div>
         </button>
         <button className="mini blush" onClick={goShelf}>
@@ -700,11 +759,11 @@ function SettingsPanel({
         <p className="small">{tr("Tuần này đang là", "This week is")} <strong>{L.week[weekOf(new Date(), state.settings.cycleStart)]}</strong>.</p>
         <label className="field">{tr("Ngày bắt đầu chu kỳ", "Cycle start date")}
           <input type="date" value={state.settings.cycleStart}
-            onChange={(e) => { const cycleStart = e.target.value; mutate(tr("chu kỳ", "cycle"), () => saveSettings({ cycleStart })); }} />
+            onChange={(e) => { const cycleStart = e.target.value; mutate(tr("chu kỳ", "cycle"), () => saveSettings({ cycleStart }), { affectsStreak: true }); }} />
         </label>
         <button className="pill soft" onClick={() => {
           const d = parseKey(state.settings.cycleStart); d.setDate(d.getDate() + 7);
-          mutate(tr("chu kỳ", "cycle"), () => saveSettings({ cycleStart: dateKey(d) }));
+          mutate(tr("chu kỳ", "cycle"), () => saveSettings({ cycleStart: dateKey(d) }), { affectsStreak: true });
         }}>{tr("Đổi sang tuần còn lại", "Switch to the other week")}</button>
       </div>
     </div>

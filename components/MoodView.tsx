@@ -114,14 +114,14 @@ function HabitSummary({ state, keys, goProgress }: { state: State; keys: string[
     const p = st.reduce((n, s) => n + s.planned, 0), d = st.reduce((n, s) => n + s.done, 0);
     return { pct: p ? d / p : 0, good: st.filter((s) => s.ratio >= 0.8).length, days: st.length };
   }, [state, keys]);
-  const streak = useMemo(() => calcStreak(state), [state]);
+  const streak = useMemo(() => state.streakCarry === null ? null : calcStreak(state), [state]);
   return (
     <button className="card habit-sum" onClick={goProgress}>
       <span className="hs-ring"><Ring value={pct} size={64} color="var(--sage)" /><b>{Math.round(pct * 100)}%</b></span>
       <span className="grow">
         <span className="label">{tr("Thói quen chăm da", "Skincare habit")}</span>
         <span className="h3">{tr(`${good}/${days} ngày đạt từ 80%`, `${good}/${days} days at 80%+`)}</span>
-        <span className="small">{tr(`Chuỗi hiện tại: ${streak} ngày · xem chi tiết`, `Current streak: ${streak} day${streak === 1 ? "" : "s"} · see details`)}</span>
+        <span className="small">{streak === null ? "…" : tr(`Chuỗi hiện tại: ${streak} ngày · xem chi tiết`, `Current streak: ${streak} day${streak === 1 ? "" : "s"} · see details`)}</span>
       </span>
       <G name="next" size={18} width={2.5} />
     </button>
